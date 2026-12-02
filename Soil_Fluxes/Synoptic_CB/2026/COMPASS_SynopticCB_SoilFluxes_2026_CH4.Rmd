@@ -315,8 +315,7 @@ tails <- rbind(fluxes_low, fluxes_high)
 ## check the fluxes for which I changed the start time due to lags or ebullition (recorded in notes of metadata)
 ```{r}
 
-tobechecked <- c(
-)
+tobechecked <- c("1-Jul-SWH-TR-8", "1-May-SWH-TR-5", "2-Jul-SWH-TR-6", "2-Sep-SWH-SWAMP-2")
 
 colnames <- c("Plot")
 
@@ -390,6 +389,9 @@ for(P in low_plots){
   print(p1)
   }
 
+##Change
+#1-Sep-GWI-TR-2 add 10 sec to start time
+#2-May-MSM-TR-5 add 10 sec to start time
 
 #print flag that says low r2, but low flux - checked 
 allflux <- allflux %>%
@@ -424,16 +426,25 @@ for(P in bad_plots){
 ####################
 
 # Fluxes to edit: 
+##1-Jul-SWH-TR-5: add 30 sec to start time
+##1-Jul-SWH-TR-6: add 30 sec to start time
+##2-Jul-SWH-SWAMP-2: add 30 sec to start time
+##2-Nov-SWH-TR-3: only use the first 60 seconds
+
 
 ########## Messy fluxes 
 
 #List the ones that have ebullition - assessed visually for now 
-eb_flags <- c()
+eb_flags <- c("2-Sep-GWI-TR-2", "1-Nov-SWH-TR-7", "1-Nov-SWH-TR-8", "1-Sep-SWH-SWAMP-3a", "2-Nov-SWH-TR-4b", "2-Nov-GCW-TR-4b", "2-Nov-GCW-TR-5", "2-Nov-SWH-TR-10")
+
+#List the ones that have unrealistically high values - assessed visually for now 
+high_flags <- c("1-Nov-SWH-TR-1b")
 
 
 #add a flag for the fluxes that have ebullition and therefore not even a flux 
 allflux <- allflux %>%
-    mutate(qaqc_flag = ifelse(Plot %in% eb_flags, "messy flux - remove", qaqc_flag))
+    mutate(qaqc_flag = ifelse(Plot %in% eb_flags, "ebullition - remove", qaqc_flag)) %>%
+    mutate(qaqc_flag = ifelse(Plot %in% high_flags, "unusually high values - remove", qaqc_flag))
 
 #Any other fluxes that had low R squared but are okay otherwise
 allflux <- allflux %>%
@@ -465,12 +476,13 @@ for(P in tail_plots){
 
 #would be nice to put on the plot the flux estimate and if it is a high or low or something 
 ####################
-
+##1-Nov-SWH-TR-8: add 30 sec to start time
+##1-Sep-SWH-SWAMP-2: add 30 sec to start time
 
 ```
 
 ## Check all fluxes
-```{#r, echo=FALSE}
+```{r, echo=FALSE}
 
 ##Put all fluxes together
 fluxes_all <- as.data.frame(subset(allflux, select = Plot:TIMESTAMP_max))
@@ -495,6 +507,11 @@ for(P in all_plots){
 ## Flag fluxes that do not fit criteria, low R2 etc.  
 ```{r, results=FALSE}
 
+##1-Jul-SWH-TR-8: add 30 sec to start time
+##1-May-SWH-TR-5: add 30 sec to start time
+##2-Jul-SWH-TR-6: add 30 sec to start time
+##2-Nov-SWH-TR-10: reduce obs length by 15 sec
+##2-Sep-SWH-SWAMP-2: add 30 sec to start time
 
 ########## Create a new data frame for output 
 
