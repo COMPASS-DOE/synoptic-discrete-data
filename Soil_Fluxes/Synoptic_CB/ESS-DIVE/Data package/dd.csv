@@ -59,3 +59,4 @@
 "soilp_c","S/m","Soil electrical conductivity value from Stevens HydraProbe (S/m)","soilp_c","numeric","HydraProbe (Stevens Water Monitoring Systems Inc.)","NA"
 "soilp_m","m^3/m^3","Soil moisture value from Stevens HydraProbe (m3/m3)","soilp_m","numeric","HydraProbe (Stevens Water Monitoring Systems Inc.)","NA"
 "soilp_t","degrees Celsius","Soil temperature value from Stevens HydraProbe (degrees Celsius)","soilp_t","numeric","HydraProbe (Stevens Water Monitoring Systems Inc.)","NA"
+"chamber_t","degrees Celsius","Soil chamber air temperature used to calculate fluxes (degrees Celsius)","chamber_t","numeric","8200-01S Smart Chamber Thermistor (LI-COR)","NA"

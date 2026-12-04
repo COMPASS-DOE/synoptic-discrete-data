@@ -277,7 +277,8 @@ soildat <- alldat %>%
   dplyr::summarize(
      soilp_c = mean(soilp_c, na.rm=TRUE),
      soilp_m = mean(soilp_m, na.rm=TRUE),
-     soilp_t = mean(soilp_t, na.rm=TRUE))
+     soilp_t = mean(soilp_t, na.rm=TRUE),
+     chamber_t = mean(chamber_t, na.rm=TRUE))
 
 allflux1 <- left_join(fluxes, soildat, by = "Plot")
 
@@ -816,7 +817,7 @@ p3
 ```{r, echo=FALSE}
 
 #can remove base_plot column, the replicate column, and the suffix column
-allflux_cols <- allflux_filtered[,-c(34:36)]
+allflux_cols <- allflux_filtered[,-c(35:37)]
 
 #fix TIMESTAMP format
 allflux_cols$TIMESTAMP <- format(allflux_cols$TIMESTAMP, format = "%Y-%m-%d %H:%M:%S")

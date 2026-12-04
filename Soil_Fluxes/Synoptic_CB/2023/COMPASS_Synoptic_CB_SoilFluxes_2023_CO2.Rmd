@@ -272,7 +272,8 @@ soildat <- alldat %>%
   dplyr::summarize(
      soilp_c = mean(soilp_c, na.rm=TRUE),
      soilp_m = mean(soilp_m, na.rm=TRUE),
-     soilp_t = mean(soilp_t, na.rm=TRUE))
+     soilp_t = mean(soilp_t, na.rm=TRUE),
+     chamber_t = mean(chamber_t, na.rm=TRUE))
 
 allflux <- left_join(fluxes, soildat, by = "Plot")
 
@@ -598,7 +599,7 @@ for(P in tail_plots){
 ```
 
 ## Check all fluxes
-```{r, echo=FALSE}
+```{#r, echo=FALSE}
 
 ##Put all fluxes together
 fluxes_all <- as.data.frame(subset(allflux, select = Plot:TIMESTAMP_max))
