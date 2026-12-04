@@ -278,7 +278,8 @@ soildat <- alldat %>%
   dplyr::summarize(
      soilp_c = mean(soilp_c, na.rm=TRUE),
      soilp_m = mean(soilp_m, na.rm=TRUE),
-     soilp_t = mean(soilp_t, na.rm=TRUE))
+     soilp_t = mean(soilp_t, na.rm=TRUE),
+     chamber_t = mean(chamber_t, na.rm=TRUE))
 
 ##Soil probe not working for Apr - July? , set soilp_c and soilp_m to NA
 months_no_probe = c("Apr", "May", "Jun", "Jul")

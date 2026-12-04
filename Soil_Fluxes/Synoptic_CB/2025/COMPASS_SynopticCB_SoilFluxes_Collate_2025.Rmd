@@ -30,7 +30,7 @@ library(lubridate)
 ch4 <- read.csv("Processed Data/COMPASS_Synoptic_CB_SmartChamber_Fluxes_Final_2025_CH4.csv")
 ch4 <- ch4 %>%
   rename_with(
-    .cols = 8:(ncol(.) - 6),
+    .cols = 8:(ncol(.) - 7),
     .fn = ~paste0("ch4_", .)
   ) %>%
   rename(ch4_qaqc_flag = qaqc_flag) %>%
@@ -50,11 +50,11 @@ ch4 <- ch4 %>%
 co2 <- read.csv("Processed Data/COMPASS_Synoptic_CB_SmartChamber_Fluxes_Final_2025_CO2.csv")
 co2 <- co2 %>%
   rename_with(
-    .cols = 8:(ncol(.) - 6),
+    .cols = 8:(ncol(.) - 7),
     .fn = ~paste0("co2_", .)
   ) %>%
   rename(co2_qaqc_flag = qaqc_flag) %>%
-  select (-c(soilp_c, soilp_m, soilp_t)) %>% ##only using ch4 soil probe data because sometimes the averages are slightly different because of millisecond difference
+  select (-c(soilp_c, soilp_m, soilp_t, chamber_t)) %>% ##only using ch4 soil probe data because sometimes the averages are slightly different because of millisecond difference
   mutate(
     across(c(RepNumber), as.integer),
     across(c(Month, Site, Zone, Replicate, Plot), as.character),

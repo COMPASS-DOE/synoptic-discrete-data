@@ -1,6 +1,6 @@
 ---
 title: "Synoptic CB: Soil Fluxes"
-author: "2022-2025 Samples"
+author: "2022-2026 Samples"
 date: "`r Sys.Date()`"
 output: 
   pdf_document:
@@ -28,23 +28,27 @@ library(webshot2)
 ##Grab Each Year's All Data Files
 ```{r Pull in 2022-2024 data files, message=FALSE, include=FALSE}
 
-#read in 2022 Dionex Data:
+#read in 2022 Soil Flux Data:
 dat22 <- read.csv("2022/COMPASS_SynopticCB_Soil_Fluxes_2022.csv")
 # head(dat22)
 
-#read in 2023 Dionex Data:
+#read in 2023 Soil Flux Data:
 dat23 <- read.csv("2023/COMPASS_SynopticCB_Soil_Fluxes_2023.csv")
 # head(dat23)
 
-#read in 2024 Dionex Data:
+#read in 2024 Soil Flux Data:
 dat24 <- read.csv("2024/COMPASS_SynopticCB_Soil_Fluxes_2024.csv")
 # head(dat24)
 
-#read in 2024 Dionex Data:
+#read in 2025 Soil Flux Data:
 dat25 <- read.csv("2025/COMPASS_SynopticCB_Soil_Fluxes_2025.csv")
 # head(dat24)
 
-all_dat <- bind_rows(dat22, dat23, dat24, dat25)
+#read in 2025 Soil Flux Data:
+dat26 <- read.csv("2026/COMPASS_SynopticCB_Soil_Fluxes_2026.csv")
+# head(dat24)
+
+all_dat <- bind_rows(dat22, dat23, dat24, dat25, dat26)
 
 all_dat$X <- NULL
 
@@ -116,7 +120,7 @@ all_dat2 <- all_dat1 %>%
          
 "co2_HM81_AIC", "co2_HM81_flux.estimate", "co2_HM81_p.value", "co2_HM81_r.squared", "co2_HM81_RMSE", "co2_lin_AIC", "co2_lin_flux.estimate", "co2_lin_flux.std.error", "co2_lin_int.estimate", "co2_lin_int.std.error", "co2_lin_p.value", "co2_lin_r.squared", "co2_lin_RMSE", "co2_poly_AIC", "co2_poly_r.squared", "co2_poly_RMSE", "co2_rob_AIC", "co2_rob_converged", "co2_rob_flux.estimate", "co2_rob_flux.std.error", "co2_rob_RMSE", "co2_qaqc_flag", 
 
-"soilp_c", "soilp_m", "soilp_t", 
+"soilp_c", "soilp_m", "soilp_t", "chamber_t", 
 
 "soil.vwc.10cm.TEROS", "soil.temp.10cm.TEROS", "soil.EC.10cm.TEROS", "soil.salinity.10cm.TEROS") ##Should I be grabbing 5 cm TEROS data for the Macrophyte fluxes as well? 
 
@@ -215,7 +219,7 @@ flux_avg <- data_plotting_all %>%
 flux_avg$datetime <- as.Date(flux_avg$TIMESTAMP, format = "%Y-%m-%d %H:%M:%S")
 
 # Define the specific date breaks you want to display
-specific_breaks <- as.Date(c("2022-01-01", "2023-01-01", "2024-01-01", "2025-01-01"))
+specific_breaks <- as.Date(c("2022-01-01", "2023-01-01", "2024-01-01", "2025-01-01", "2026-01-01"))
 
 viz_ch4_plot_avgs <- ggplot(flux_avg, aes(x = datetime, y = mean_ch4, color = Zone, group = Zone)) +
   geom_point(size = 3) + 

@@ -39,12 +39,14 @@ final_data_2022 <- subset(final_data, Year == "2022")
 final_data_2023 <- subset(final_data, Year == "2023")
 final_data_2024 <- subset(final_data, Year == "2024")
 final_data_2025 <- subset(final_data, Year == "2025")
+final_data_2026 <- subset(final_data, Year == "2026")
 
 ##Write out annual data files
 write.csv(final_data_2022, "Data package/COMPASS_SynopticCB_Soil_Fluxes_2022.csv", row.names = FALSE)
 write.csv(final_data_2023, "Data package/COMPASS_SynopticCB_Soil_Fluxes_2023.csv", row.names = FALSE)
 write.csv(final_data_2024, "Data package/COMPASS_SynopticCB_Soil_Fluxes_2024.csv", row.names = FALSE)
 write.csv(final_data_2025, "Data package/COMPASS_SynopticCB_Soil_Fluxes_2025.csv", row.names = FALSE)
+write.csv(final_data_2026, "Data package/COMPASS_SynopticCB_Soil_Fluxes_2026.csv", row.names = FALSE)
 
 ```
 
@@ -133,7 +135,8 @@ dd$Definition <- c(      "Project name",
                          
                          "Soil electrical conductivity value from Stevens HydraProbe (S/m)", 
                          "Soil moisture value from Stevens HydraProbe (m3/m3)", 
-                         "Soil temperature value from Stevens HydraProbe (degrees Celsius)")
+                         "Soil temperature value from Stevens HydraProbe (degrees Celsius)", 
+                         "Soil chamber air temperature used to calculate fluxes (degrees Celsius)")
 
 dd$Unit <- c(            "NA", 
                          "NA", 
@@ -203,6 +206,7 @@ dd$Unit <- c(            "NA",
                          
                          "S/m", 
                          "m^3/m^3", 
+                         "degrees Celsius", 
                          "degrees Celsius")
 
 dd$Data_Type <- c(       "text", 
@@ -272,6 +276,7 @@ dd$Data_Type <- c(       "text",
                          "numeric", 
                          "text", 
                          
+                         "numeric", 
                          "numeric", 
                          "numeric", 
                          "numeric")
@@ -346,7 +351,8 @@ dd$Instrument_ifapplicable <- c(
                          
                          "HydraProbe (Stevens Water Monitoring Systems Inc.)", 
                          "HydraProbe (Stevens Water Monitoring Systems Inc.)", 
-                         "HydraProbe (Stevens Water Monitoring Systems Inc.)")
+                         "HydraProbe (Stevens Water Monitoring Systems Inc.)", 
+                         "8200-01S Smart Chamber Thermistor (LI-COR)")
 
 dd$Method <- c(      
                          "NA", 
@@ -418,6 +424,7 @@ dd$Method <- c(
                          
                          "NA", 
                          "NA", 
+                         "NA", 
                          "NA")
 
 #write out the data dictionary associated with the data:
@@ -435,7 +442,7 @@ write.csv(dd, here("Soil_Fluxes/Synoptic_CB/","COMPASS_SynopticCB_Soil_Fluxes_Da
 files  = list.files("Data package")
 files
 
-files = c("COMPASS_SynopticCB_Soil_Fluxes_2022.csv", "COMPASS_SynopticCB_Soil_Fluxes_2023.csv", "COMPASS_SynopticCB_Soil_Fluxes_2024.csv", "COMPASS_SynopticCB_Soil_Fluxes_2025.csv", "dd.csv")
+files = c("COMPASS_SynopticCB_Soil_Fluxes_2022.csv", "COMPASS_SynopticCB_Soil_Fluxes_2023.csv", "COMPASS_SynopticCB_Soil_Fluxes_2024.csv", "COMPASS_SynopticCB_Soil_Fluxes_2025.csv", "COMPASS_SynopticCB_Soil_Fluxes_2026.csv", "dd.csv")
 
 flmd <- data.frame(file_name = files)
 flmd
@@ -454,9 +461,11 @@ flmd$file_description <-  c("Soil flux data taken from COMPASS synoptic sites in
                             "Soil flux data taken from COMPASS synoptic sites in 2023",
                             "Soil flux data taken from COMPASS synoptic sites in 2024",
                             "Soil flux data taken from COMPASS synoptic sites in 2025",
+                            "Soil flux data taken from COMPASS synoptic sites in 2026",
                             "Data dictionary file for annual soil flux data files describing each column in the dataset")
 
 flmd$data_orientation <-  c("horizontal",
+                            "horizontal",
                             "horizontal",
                             "horizontal",
                             "horizontal",
@@ -466,9 +475,11 @@ flmd$header_rows <-   c("1",
                         "1",
                         "1",
                         "1",
+                        "1",
                         "1")
 
 flmd$column_or_row_name_position <- c("1",
+                                      "1",
                                       "1",
                                       "1",
                                       "1",
