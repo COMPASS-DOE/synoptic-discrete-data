@@ -1,0 +1,178 @@
+---
+title: "Synoptic CB: Porewater Sulfide"
+author: "July 2026 All Plates"
+date: "`r Sys.Date()`"
+output: 
+  pdf_document:
+    toc: false
+    number_sections: false
+geometry: "left=2cm,right=2cm,top=1cm,bottom=2cm"
+output_dir: "To Be Reviewed/PDF"
+---
+
+##Run Notes
+```{r}
+
+```
+
+
+##Read in packages
+```{r packages, include = FALSE}
+#packages
+library(ggplot2)
+library(dplyr)
+library(data.table)
+library(matrixStats)
+library(gridExtra)
+library(ggpubr)
+library(grid)
+library(stringr)
+library(plater)
+library(raster)
+library(tidyverse)
+library(readxl)
+library(dplyr)
+
+```
+
+##Read in raw data
+```{r Read in raw data, include = FALSE}
+
+#Read in list of processed data files
+files <- list.files(path = "Processed Data", pattern = "*\\.csv$", full.names = TRUE)
+
+#Read and combine all csvs
+all_data <- files %>%
+  lapply(read.csv, 
+        colClasses = c("IDs" = "character")) %>%    # or read.csv if you prefer base R
+  bind_rows()             # combine into one data frame
+
+all_data$X <- NULL
+
+colnames(all_data)
+
+all_data <- all_data %>%
+  rename(
+    H2S_Conc_flag = H2S_conc_flag
+  )
+
+##Remove Dups and Spikes
+Sample_data_IDs <- all_data %>% 
+  subset(!Sample_ID %like% " Dup") %>% 
+  subset(!Sample_ID %like% " Spike")
+
+```
+
+##Remove ADL/BDL samples that were later diluted differently
+```{r Remove ADL/BDL samples that were later diluted differently, include = FALSE}
+
+#filter the high CV data in to one table
+HighCV<-filter(Sample_data_IDs, H2S_cv_flag=="CV_High")
+
+#filter out the samples that need to be run at a higher dilution
+ADL<-filter(Sample_data_IDs, H2S_Conc_flag=="adl")
+
+#remove the samples that have already been run at a higher dilution 
+ww_ADL<-subset(Sample_data_IDs, (Sample_ID %in% ADL$Sample_ID))
+ww_ADL<-filter(ww_ADL, H2S_Conc_flag=="Within_Range") 
+ADL_not_fixed<-ADL %>% 
+  subset((!Sample_ID %in% ww_ADL$Sample_ID)) %>% 
+  subset((!Sample_ID %like% " Dup")) %>% 
+  subset((!Sample_ID %like% " Spike"))
+
+#filter out the samples that need to be run at a lower dilution
+BDL<-filter(Sample_data_IDs, H2S_Conc_flag=="bdl"& Dilution!=1)
+
+#remove the samples that have already been run at a lower dilution 
+ww_BDL<-subset(Sample_data_IDs, (Sample_ID %in% BDL$Sample_ID))
+ww_BDL<-filter(ww_BDL,H2S_Conc_flag=="Within_Range") 
+BDL_not_fixed<-BDL %>% 
+  subset((!Sample_ID %in% ww_BDL$Sample_ID)) %>% 
+  subset((!Sample_ID %like% " Dup")) %>% 
+  subset((!Sample_ID %like% " Spike"))
+
+
+##Remove samples that were ADL/BDL and are now fixed
+ADL_fixed<-ADL %>% 
+  subset((Sample_ID %in% ww_ADL$Sample_ID)) %>% 
+  subset((!Sample_ID %like% " Dup")) %>% 
+  subset((!Sample_ID %like% " Spike"))
+ADL_fixed$ID_conc <- paste(ADL_fixed$Sample_ID, ADL_fixed$H2S_Conc_flag, sep = "_")
+
+BDL_fixed<-BDL %>% 
+  subset((Sample_ID %in% ww_BDL$Sample_ID)) %>% 
+  subset((!Sample_ID %like% " Dup")) %>% 
+  subset((!Sample_ID %like% " Spike"))
+BDL_fixed$ID_conc <- paste(BDL_fixed$Sample_ID, BDL_fixed$H2S_Conc_flag, sep = "_")
+
+
+Sample_data_IDs$ID_conc <- paste(Sample_data_IDs$Sample_ID, Sample_data_IDs$H2S_Conc_flag, sep = "_")
+
+Sample_data_wr <- Sample_data_IDs %>% 
+  subset(!ID_conc %in% BDL_fixed$ID_conc) %>% 
+  subset(!ID_conc %in% ADL_fixed$ID_conc)
+
+##If there are duplicates, remove the one with the lowest CV
+Sample_data_nodups <- Sample_data_wr %>%
+  arrange(Sample_ID, H2S_cv) %>% # Sort by ID ascending, Value ascending
+  distinct(Sample_ID, .keep_all = TRUE) %>% # Keep distinct Sample_ID, retaining all other columns
+  select(-ID_conc)
+
+print(HighCV)
+print(ADL_not_fixed)
+print(BDL_not_fixed)
+
+```
+## Visualize Data by Plot   
+```{r Visualize Data, echo=FALSE, warning=FALSE}
+
+#Plot samples to get a first look at concentrations (sanity check)
+data_plotting <- Sample_data_nodups
+
+#Order by Zone from Upland to Surface Water
+data_plotting$Zone = factor(data_plotting$Zone, levels = c("UP",  "SWAMP","TR", "WC", "SW"))
+data_plotting <- data_plotting[order(data_plotting$Zone), ]
+
+#Order by Site from SWH, GCW, MSM, GWI order, which is oligohaline to polyhaline
+data_plotting$Site = factor(data_plotting$Site, levels = c("SWH", "GCW", "MSM", "GWI"))
+data_plotting <- data_plotting[order(data_plotting$Site), ]
+
+#group the data for plotting
+data_plotting <- data_plotting %>%
+  group_by(Site) %>%
+  mutate(row_num = factor(row_number())) %>%  # create row_num as factor per group
+  ungroup()
+
+#Plot data and change colors based on Zone:
+viz_H2S_plot <- ggplot(data_plotting, aes(x = row_num, y = H2S_mean_uM, fill = Zone)) +
+  geom_bar(stat = "identity", position = position_dodge2(preserve = "single")) +
+  facet_grid(~ Site, scales="free") +
+  scale_fill_manual(values = c(
+    "UP" = "#20063B",
+    "SWAMP" = "darkgrey",
+    "TR" = "#FFBC42",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(axis.text.x = element_blank()) +
+  labs(x = " ", y = "Sulfide (uM)", title = "Samples: Sulfide") +
+  scale_x_discrete(drop = TRUE)+
+  geom_text(aes(label = ifelse(H2S_mean_uM == 0, "0", "")), vjust = -0.5)+
+  theme(
+    panel.spacing = unit(.05, "lines"), 
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.1))
+
+viz_H2S_plot
+
+```
+
+##Export Combined Data
+```{r Export Combined Data, include = FALSE}
+
+#Write out final data frame 
+write.csv(Sample_data_nodups, "COMPASS_H2S_202607_Combined.csv")
+
+```
+
+##END
