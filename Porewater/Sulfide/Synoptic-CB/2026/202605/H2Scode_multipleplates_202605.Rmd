@@ -1039,17 +1039,15 @@ if (all_present) {
 
 ##Select only necessary columns
 all_data_selected <- Sample_data_IDs %>%
-  dplyr::select(-c("ID_conc", "Depth", "ID_full", "IDs"))
-
-all_data_selected$Depth_cm <- as.integer(all_data_selected$Depth_cm)
+  dplyr::select(-c("ID_conc", "Depth", "ID_full", "IDs", "Depth_cm"))
 
 ##Select only necessary columns
 sulfide_metadata_selected <- sulfide_metadata %>%
-  dplyr::select(H2S_ID, Year, Month, Day, Depth_cm, Lysimeter, Time..24hr., Time.Zone_EDT.EST,  Field.Notes) 
+  dplyr::select(H2S_ID, Year, Month, Day, Lysimeter, Time..24hr., Time.Zone_EDT.EST,  Field.Notes, Depth_cm) 
 
 #merge metadata with sample run data 
 merged_data <- all_data_selected %>%
-  left_join(sulfide_metadata_selected, by = c("Sample_ID" = "H2S_ID", "Replicate" = "Lysimeter", "Depth_cm"))
+  left_join(sulfide_metadata_selected, by = c("Sample_ID" = "H2S_ID", "Replicate" = "Lysimeter"))
 
 ```
 
@@ -1119,6 +1117,8 @@ final_data <- final_data %>%
   rename(
     H2S_Conc_flag = H2S_flag,
     H2S_QAQC_flag = QAQC_flag, 
+    H2S_mean_uM = H2S_mean, 
+    H2S_sd_uM = H2S_sd, 
     Time = Time..24hr.,
     Time_Zone = Time.Zone_EDT.EST,
     Field_notes = Field.Notes
@@ -1127,7 +1127,7 @@ final_data <- final_data %>%
   dplyr::select(
     Project, Region, Site, Zone, Replicate, Depth_cm, 
          Sample_ID, Year, Month, Day, Time, Time_Zone,
-         H2S_mean, H2S_sd, H2S_cv, H2S_Conc_flag, H2S_cv_flag, H2S_QAQC_flag, Dilution, 
+         H2S_mean_uM, H2S_sd_uM, H2S_cv, H2S_Conc_flag, H2S_cv_flag, H2S_QAQC_flag, Dilution, 
          Analysis_rundate, Run_notes, Field_notes
         # list columns in the order you want them
   )
