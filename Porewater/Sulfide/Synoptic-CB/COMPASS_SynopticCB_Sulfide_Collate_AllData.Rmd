@@ -1,6 +1,6 @@
 ---
 title: "Synoptic CB: Porewater Sulfide"
-author: "2022-2025 Samples"
+author: "2022-2026 Samples"
 date: "`r Sys.Date()`"
 output: 
   pdf_document: 
@@ -21,7 +21,7 @@ library(openxlsx)
 library(ggh4x)
 ```
 
-## Grab 2022 and 2023 All Data Files
+## Pull in 2022-2026 All Data Files
 ```{r Pull in 2022-2024 data files, message=FALSE, include=FALSE}
 
 #read in 2022 Sulfide Data:
@@ -41,9 +41,14 @@ dat24$H2S_QAQC_flag <- NA
 dat25 <- read.csv("2025/COMPASS_SynopticCB_Sulfide_2025.csv")
 colnames(dat25)
 
-all_dat <- rbind(dat22, dat23, dat24, dat25)
+#read in 2025 Sulfide Data:
+dat26 <- read.csv("2026/COMPASS_SynopticCB_Sulfide_2026.csv")
+colnames(dat26)
+
+all_dat <- rbind(dat22, dat23, dat24, dat25, dat26)
 
 all_dat <- all_dat %>%
+  mutate(Zone = toupper(Zone)) %>% 
   dplyr::select(
     Project, Region, Sample_ID, Year, Month, Day, Time, Time_Zone,
     Site, Zone, Replicate, Depth_cm, 
@@ -54,7 +59,7 @@ all_dat <- all_dat %>%
 
 ##Set 4 decimal points max
 all_dat <- all_dat %>%
-  mutate(across(where(is.numeric), round, digits = 4)) ##This does make all salnities 0 when Cl_ppm is 0 instead of 0.000026
+  mutate(across(where(is.numeric), round, digits = 4)) ##This does make all salinities 0 when Cl_ppm is 0 instead of 0.000026
 
 ```
 
@@ -238,13 +243,13 @@ Sulfide_avg$Date <- paste0(Sulfide_avg$YearMonth, "-01")
 Sulfide_avg$Date <- as.Date(Sulfide_avg$Date)
 
 # Define the specific date breaks you want to display
-specific_breaks <- as.Date(c("2022-01-01", "2023-01-01", "2024-01-01", "2025-01-01"))
+specific_breaks <- as.Date(c("2022-01-01", "2023-01-01", "2024-01-01", "2025-01-01", "2026-01-01"))
 
 viz_H2S_plot_avgs <- ggplot(Sulfide_avg, aes(x = Date, y = mean_H2S, color = Zone, group = Zone)) +
   geom_point(size = 3) + 
   geom_errorbar(aes(ymin = mean_H2S - sd_H2S, ymax = mean_H2S + sd_H2S), width = 0.2) + 
   geom_line() + 
-  facet_wrap( ~ Site, scales="free_y") +
+  facet_wrap( ~ Site, scales="free_y", ncol = 1) +
   scale_color_manual(values = c(
     "UP" = "#20063B",
     "TR" = "#FFBC42",

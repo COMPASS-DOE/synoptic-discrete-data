@@ -116,7 +116,7 @@ Sample_data_wr <- Sample_data_IDs %>%
 Sample_data_nodups <- Sample_data_wr %>%
   arrange(Sample_ID, H2S_cv) %>% # Sort by ID ascending, Value ascending
   distinct(Sample_ID, .keep_all = TRUE) %>% # Keep distinct Sample_ID, retaining all other columns
-  select(-ID_conc)
+  dplyr::select(-ID_conc)
 
 print(HighCV)
 print(ADL_not_fixed)

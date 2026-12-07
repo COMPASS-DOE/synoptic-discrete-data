@@ -716,7 +716,7 @@ knitr::kable(H2S_bdl, caption = "Samples Below the Detection Limit")
 ```
 
 ## Check the dups for QAQC
-```{r,echo=FALSE}
+```{#r,echo=FALSE}
 
 #Show me the data that we have from the calculations 
 #head(dat1)
@@ -785,7 +785,7 @@ ifelse(dups_percent >= 60  , ">60% of Duplicates are within <10%",
 ```
 
 ## Check the spks for QAQC
-```{r,echo=FALSE}
+```{#r,echo=FALSE}
 
 #pull out any rows that have "d" in the SampleID column
 spks <- dat1 %>%  filter(str_detect(ID_full, "Spike")) 

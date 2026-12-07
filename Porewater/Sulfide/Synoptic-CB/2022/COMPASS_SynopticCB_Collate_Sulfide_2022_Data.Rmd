@@ -42,6 +42,7 @@ final_data <- all_data %>%
 
 
 final_data <- final_data %>% 
+  mutate(Site = gsub("GCerw", "GCW", Site)) %>% 
   rename(
     H2S_mean_uM = H2S_mean, 
     H2S_sd_uM = H2S_sd
