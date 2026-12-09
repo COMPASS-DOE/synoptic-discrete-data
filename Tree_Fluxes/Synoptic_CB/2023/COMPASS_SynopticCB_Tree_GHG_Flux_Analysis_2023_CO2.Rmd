@@ -1,0 +1,627 @@
+---
+title: "COMPASS_SynopticCB_Tree_GHG_Flux_Calcs_CO2"
+author: "Stephanie J. Wilson"
+date: "2025-09-09"
+output: pdf_document
+---
+
+##Add Required Packages
+```{r packages, include=FALSE}
+
+#Packages that are required 
+lapply(c( "fluxfinder", "readxl",
+  "dplyr", "ggplot2", "ggpubr", "stringr",
+  "purrr", "tidyverse", "here", "broom", "tibble",
+  "googledrive", "googlesheets4", "data.table", 
+  "matrixStats", "gridExtra", "grid", "tidyverse", "knitr", "lubridate"), 
+  library, character.only = TRUE)
+
+```
+
+## Pull in Raw Datafiles
+```{r, echo=FALSE}
+
+#list files in raw data folder
+L <- list.files(path = "Raw Data/", pattern = "txt$", full.names = TRUE)
+head(L)
+
+#Read in the data 
+alldat1 <- lapply(L, ffi_read_LI7810)
+
+alldat2 <- data.table::rbindlist(alldat1, fill=TRUE)
+
+##Fix days where there are multiple licors
+alldat_check <- alldat2 %>%
+  mutate(
+    remove = (
+      TIMESTAMP > ymd_hms("2023-06-21 11:50:00", tz = "EST") &
+      TIMESTAMP < ymd_hms("2023-06-21 12:00:00", tz = "EST") &
+      SN == "TG10-01087"
+    ) | (
+      TIMESTAMP > ymd_hms("2023-06-21 10:56:00", tz = "EST") &
+      TIMESTAMP < ymd_hms("2023-06-21 11:50:00", tz = "EST") &
+      SN == "TG10-01286"
+    )
+  )
+
+
+test3 <- alldat_check %>%
+  filter(remove) %>%
+  group_by(SN) %>%
+  summarise(
+    n_removed = n(),
+    start_time = min(TIMESTAMP),
+    end_time = max(TIMESTAMP),
+    .groups = "drop"
+  )
+
+
+alldat <- alldat_check %>%
+  filter(!coalesce(remove, FALSE)) %>%
+  select(-remove)
+
+# 
+# alldat <- alldat2 %>% 
+# ##Remove Gru for 6/21/2023_11:53:00 flux
+#   filter(!(TIMESTAMP > ymd_hms("2023-06-21 11:53:00", tz = "EST") & TIMESTAMP < ymd_hms("2023-06-21 12:00:00", tz = "EST") & SN == "TG10-01087")) %>% 
+# ##Remove Louise for 6/21/2023_10:56:00 to 6/21/2023_11:53:00 fluxes
+#   filter(!(TIMESTAMP > ymd_hms("2023-06-21 10:56:00", tz = "EST") & TIMESTAMP < ymd_hms("2023-06-21 11:53:00", tz = "EST") & SN == "TG10-01286"))
+# 
+# removed_data <- anti_join(alldat2, alldat, by = c("TIMESTAMP", "SN"))
+# 
+# View(removed_data)
+# 
+# test <- removed_data %>%
+#   group_by(SN) %>%
+#   summarise(
+#     n_removed = n(),
+#     start_time = min(TIMESTAMP),
+#     end_time = max(TIMESTAMP),
+#     .groups = "drop"
+#   )
+# 
+# test1 <- alldat2 %>% 
+#   filter(TIMESTAMP > "2023-06-21 11:53:00",
+#          TIMESTAMP < "2023-06-21 12:00:00",
+#          SN == "TG10-01087")
+# tz(alldat2$TIMESTAMP)
+
+```
+
+## Read in metadata file and match to raw data
+```{r}
+#read in metadata file
+md <- "Raw Data/COMPASS_SynopticCB_TreeFlux_Metadata_2023_edited.csv"
+metadat <- read.csv(md)
+
+#can remove any row that have NA's in the date column 
+metadat <- metadat %>%
+  filter(!is.na(Date))
+
+head(metadat) 
+
+metadat <- metadat %>% 
+  mutate(Dead_band = ifelse(is.na(Dead_band), 10, Dead_band)) %>% 
+  # mutate(Obs_length = 90) %>% 
+  mutate(Obs_length = ifelse(is.na(Obs_length), 90, Obs_length)) %>% 
+  mutate(SN = case_when(
+    Instrument == "Gru" ~ "TG10-01087", 
+    Instrument == "Louise" ~ "TG10-01286", 
+    TRUE ~ NA)) #%>% 
+  #mutate(Sample_ID = Plot)
+
+head(metadat)
+
+##Only needed to do this once:
+
+#need to make a unique plot id that includes the date or an obs number
+# metadat$Plot <- paste0(metadat$Plot, "_", metadat$Date, "_", metadat$Time_start)
+# write.csv(metadat, "Raw Data/COMPASS_SynopticCB_TreeFlux_Metadata_2023_edited.csv")
+
+```
+
+## Match metadata to raw data
+```{r}
+
+#match the metadata to the concentration data 
+alldat$metadat_row <- ffi_metadata_match(
+  data_timestamps = alldat$TIMESTAMP,
+  start_dates = metadat$Date,
+  start_times = metadat$Time_start,
+  obs_lengths = metadat$Obs_length) 
+head(alldat)
+
+# metadat |>
+#   group_by(Date, Time_start) |>
+#   filter(n() > 1) |>
+#   ungroup()
+
+#Set plot, temp, volume, etc. here 
+alldat$Plot <- metadat$Plot[alldat$metadat_row]
+alldat$Volume <- metadat$Volume[alldat$metadat_row]
+alldat$Temp <- metadat$Temp[alldat$metadat_row]
+alldat$Site <- metadat$Site[alldat$metadat_row]
+alldat$Dead_band <- metadat$Dead_band[alldat$metadat_row]
+alldat$Obs_length <- metadat$Obs_length[alldat$metadat_row]
+metadat$metadat_row <- seq_len(nrow(metadat))
+
+#remove the rows that don't match to metadata 
+alldat <- alldat %>%
+  filter(!is.na(metadat_row))
+
+#can remove any row that have NA's in the CH4 column 
+#alldat <- alldat %>%
+ # filter(!is.na(CH4))
+
+#can remove any row that have NA's in the CH4 column 
+#alldat <- alldat %>%
+ # filter(CH4 < 0)
+
+#can remove any row that have NA's in the CH4 column 
+#alldat <- alldat %>%
+ # filter(!is.na(CH4))
+
+#can remove any row that have NA's in the CH4 column 
+#alldat <- alldat %>%
+ # filter(CH4 < 0)
+
+```
+
+## Calculate fluxes 
+```{r}
+#change the units
+alldat$CO2_umol <- ffi_ppm_to_umol(alldat$CO2, 
+                                volume = alldat$Volume, # m3
+                                temp = alldat$Temp)    # degrees C
+#> Assuming atm = 101325 Pa
+#> Using R = 8.31446261815324 m3 Pa K-1 mol-1
+
+alldat$CO2_umol_m2 <- alldat$CO2_umol / 0.16
+
+fluxes <- ffi_compute_fluxes(alldat,
+                             group_column = "Plot", 
+                             time_column = "TIMESTAMP", 
+                             gas_column = "CO2_umol_m2", 
+                             dead_band = "Dead_band")
+head(fluxes)
+
+#take a look at the fluxes we calculated with R2 
+ggplot(fluxes, aes(Plot, lin_flux.estimate, color = lin_r.squared)) +
+  geom_point(size=4) + theme_classic() + 
+  geom_linerange(aes(ymin = lin_flux.estimate- lin_flux.std.error,
+                   ymax = lin_flux.estimate+ lin_flux.std.error)) +
+  scale_color_gradientn(colours = c("darkred",  "red", "white","lightblue", "darkblue"),
+                        values = c(0, 0.5, 0.6, 0.7, 1)) +
+  ylab("CO2 flux (umol/m2/s)")
+
+#sort fluxes by R2 
+fluxes_good <- as.data.frame(subset(fluxes, lin_r.squared >= .90, select = Plot:TIMESTAMP_max))
+fluxes_weird <- as.data.frame(subset(fluxes, lin_r.squared < .90, select = Plot:TIMESTAMP_max))
+
+#find fluxes that represent the first and fourth quartile of the data 
+low <- quantile(fluxes$lin_flux.estimate, 0.05) 
+high <- quantile(fluxes$lin_flux.estimate, 0.95) 
+
+fluxes_low <- as.data.frame(subset(fluxes, lin_flux.estimate <= low, select = Plot:TIMESTAMP_max))
+fluxes_high <- as.data.frame(subset(fluxes, lin_flux.estimate >= high, select = Plot:TIMESTAMP_max))
+
+tails <- rbind(fluxes_low, fluxes_high)
+
+```
+
+## Check the fluxes for which I changed the start time due to lags or ebullition (recorded in notes of metadata)
+```{r}
+##GCW-SF-TR-1-170_7/17/2023_11:48:20 - remove 3 sec from obs length x
+##GCW-SF-TR-1-170_7/24/2023_13:23:20 - add 30 sec to start time x
+##GCW-SF-TR-1-50_7/24/2023_13:06:40 - remove first 30 sec x
+##GCW-SF-TR-1_7/24/2023_13:15:50 - remove last 30 sec x
+##GCW-SF-TR-3_6/28/2023_14:42:00 - remove first 30 sec x
+##GCW-SF-TR-3_7/11/2023_10:03:20 - remove last 30 sec x
+##GCW-SF-TR-4-50_7/24/2023_12:40:40 - remove last 30 sec x
+##GCW-SF-TR-4_7/17/2023_11:13:20 - remove last 30 sec x
+##GCW-SF-TR-5_6/28/2023_14:32:00 - remove first 45 sec x
+##GCW-SF-UP-C12_7/11/2023_11:59:00 - remove first 45 sec x
+##GCW-SF-UP-C19_7/24/2023_13:43:20 - remove last 45 sec x
+##GCW-SF-UP-C7_7/17/2023_12:47:00 - remove last 30 sec x
+##GWI-SF-TR-1_7/20/2023_10:15:50 - remove last 30 sec x
+##GWI-SF-TR-4_7/20/2023_10:20:50 - remove last 15 sec x
+##MSM-SF-TR-4_7/13/2023_10:26:20 - remove first 45 sec x
+##MSM-SF-TR-6_6/29/2023_11:00:00 - remove last 15 sec x
+##MSM-SF-UP-4_6/29/2023_10:28:00 - remove first 30 sec, may not work x
+##MSM-SF-UP-6_6/29/2023_10:38:00 - remove first 30 sec x
+##MSM-SF-UP-7_7/13/2023_10:05:50 - remove last 30 sec x
+##MSM-SF-UP-8_6/29/2023_10:47:00 - remove last 45 sec x
+##MSM-SF-UP-8_7/13/2023_10:20:40 - remove last 45 sec x
+##SWH-SF-TR-4_7/19/2023_14:01:50 - remove first 30 sec x
+##SWH-SF-TR-7_7/19/2023_13:52:30 - remove last 45 sec x
+##SWH-SF-UP-8_7/19/2023_12:25:00 - remove first 30 sec x
+
+tobechecked <- c("GCW-SF-TR-1-170_7/17/2023_11:48:20", 
+                 "GCW-SF-TR-1-170_7/24/2023_13:23:20", 
+                 "GCW-SF-TR-1-50_7/24/2023_13:06:40", 
+                 "GCW-SF-TR-3_6/28/2023_14:42:00", 
+                 "GCW-SF-TR-4-50_7/24/2023_12:40:40", 
+                 "GCW-SF-TR-4_7/17/2023_11:13:20", 
+                 "GCW-SF-TR-5_6/28/2023_14:32:00", 
+                 "GCW-SF-UP-C12_7/11/2023_11:59:00", 
+                 "GCW-SF-UP-C7_7/17/2023_12:47:00", 
+                 "GWI-SF-TR-1_7/20/2023_10:15:50", 
+                 "GWI-SF-TR-4_7/20/2023_10:20:50", 
+                 "MSM-SF-TR-4_7/13/2023_10:26:20", 
+                 "MSM-SF-TR-6_6/29/2023_11:00:00", 
+                 "MSM-SF-UP-6_6/29/2023_10:38:00", 
+                 "MSM-SF-UP-7_7/13/2023_10:05:50", 
+                 "MSM-SF-UP-8_6/29/2023_10:47:00", 
+                 "MSM-SF-UP-8_7/13/2023_10:20:40", 
+                 "SWH-SF-TR-4_7/19/2023_14:01:50", 
+                 "SWH-SF-TR-7_7/19/2023_13:52:30", 
+                 "SWH-SF-UP-8_7/19/2023_12:25:00")
+
+colnames <- c("Plot")
+
+#Loop to run plots above 
+for(P in tobechecked){ 
+  r1 <- subset(alldat, Plot == P)
+  r1 <- r1[-c(1:10), ]
+  p1 <- ggplot(r1, aes(TIMESTAMP, CO2)) + geom_point() + theme_classic() +
+  ylab(expression(paste( CO [2], " (ppm)"))) +
+  xlab("Time") + labs(title = P) + 
+  geom_smooth(color="red")
+  print(p1)
+}
+
+#list of the ones that I changed and checked and looked good? 
+fixedplots <- c()
+  
+
+```
+
+
+## Spot check a few fluxes with R2 > 0.9
+```{r, echo=FALSE}
+
+### pull a random sample of good fluxes to check and plot 
+good_plots <- unique(fluxes_good$Plot)
+
+# take a random sample (FALSE so we don't get the same plot twice)
+# set.seed(...) to guarantee reproducibility
+good_sample <- sample(good_plots, 5, replace=FALSE)
+
+#Loop to run five random plots subset above 
+for(P in good_sample){ 
+  r1 <- subset(alldat, Plot == P)
+  r1 <- r1[-c(1:10), ]
+  p1 <- ggplot(r1, aes(TIMESTAMP, CO2)) + geom_point() + theme_classic() +
+  ylab(expression(paste( CO [2], " (ppm)"))) +
+  xlab("Time") + labs(title = P) + 
+  geom_smooth(color="red")
+  print(p1)
+  }
+
+####################
+```
+
+## Take a look at the bad fluxes <0.9 
+# If a flux was started to early/late, change start time or Obs_length in metadata file and note n the note column
+```{r, echo=FALSE}
+
+### pull out fluxes with R2 < 0.9 and put them in a list 
+bad_plots <- unique(fluxes_weird$Plot)
+
+#Loop to run five random plots subset above 
+for(P in bad_plots){ 
+  r1 <- subset(alldat, Plot == P)
+  r1 <- r1[-c(1:10), ]
+  p1 <- ggplot(r1, aes(TIMESTAMP, CO2)) + geom_point() + theme_classic() +
+  ylab(expression(paste( CO [2], " (ppm)"))) +
+  xlab("Time") + labs(title = P) + 
+  geom_smooth(color="red") + 
+  coord_cartesian(xlim = c(min(r1$TIMESTAMP), min(r1$TIMESTAMP)+first(r1$Obs_length)))
+  suppressMessages(print(p1))
+  }
+
+####################
+
+#Notes on the bad ones 
+
+##Fluxes to remove: 
+##GCW-SF-TR-4-120_7/24/2023_12:47:40 - many peaks in middle 
+##GCW-SF-TR-4-50_7/17/2023_11:16:40 - large drop in middle 
+##GCW-SF-TR-5_7/11/2023_9:32:00 - very bumpy
+##GCW-SF-TR-5_7/17/2023_10:55:50 - very messy 
+##GCW-SF-UP-C7_7/24/2023_13:37:30 - many peaks in middle 
+##GCW-SF-UP-C9_7/24/2023_13:49:20 - many peaks in middle 
+##GWI-SF-TR-2_7/20/2023_10:05:00 - large drop in the middle 
+##GWI-SF-TR-5_7/20/2023_10:36:40 - many peaks in middle 
+##GWI-SF-UP-2_7/20/2023_10:54:40 - large jump in the middle 
+##GWI-SF-UP-5_7/20/2023_11:28:40 - large decrease in the middle 
+##GWI-SF-UP-6_7/20/2023_11:10:00 - many peaks in middle 
+##MSM-SF-UP-5_6/29/2023_10:33:00 - many peaks in middle 
+##SWH-SF-TR-1_7/19/2023_10:25:00 - large peak in the middle 
+##SWH-SF-TR-2_7/19/2023_11:29:00 - many peaks in middle 
+##SWH-SF-TR-3_7/19/2023_10:34:45 - large peak in middle 
+##SWH-SF-TR-6_7/19/2023_14:06:40 - very bumpy
+##SWH-SF-UPC-3_7/19/2023_13:09:10 - very messy 
+##GCW-SF-TR-1_7/24/2023_13:15:50 - very bumpy
+##GCW-SF-TR-3_7/11/2023_10:03:20 - very bumpy
+##MSM-SF-UP-4_6/29/2023_10:28:00 - very bumpy
+##GCW-SF-UP-C19_7/24/2023_13:43:20 - bumpy at the end
+##GCW-SF-TR-4_6/28/2023_14:37:30 - very messy 
+
+##Fluxes to change: 
+##GCW-SF-TR-1-170_7/17/2023_11:48:20 - remove 3 sec from obs length x
+##GCW-SF-TR-1-170_7/24/2023_13:23:20 - add 30 sec to start time x
+##GCW-SF-TR-1-50_7/24/2023_13:06:40 - remove first 30 sec x
+##GCW-SF-TR-3_6/28/2023_14:42:00 - remove first 30 sec x
+##GCW-SF-TR-4-50_7/24/2023_12:40:40 - remove last 30 sec x
+##GCW-SF-TR-4_7/17/2023_11:13:20 - remove last 30 sec x
+##GCW-SF-TR-5_6/28/2023_14:32:00 - remove first 45 sec x
+##GCW-SF-UP-C12_7/11/2023_11:59:00 - remove first 45 sec x
+##GCW-SF-UP-C19_7/24/2023_13:43:20 - remove last 50 sec x
+##GCW-SF-UP-C7_7/17/2023_12:47:00 - remove last 30 sec x
+##GWI-SF-TR-1_7/20/2023_10:15:50 - remove last 30 sec x
+##GWI-SF-TR-4_7/20/2023_10:20:50 - remove last 15 sec x
+##MSM-SF-TR-4_7/13/2023_10:26:20 - remove first 45 sec x
+##MSM-SF-TR-6_6/29/2023_11:00:00 - remove last 15 sec and first 15 sec x
+##MSM-SF-UP-6_6/29/2023_10:38:00 - remove first 30 sec x
+##MSM-SF-UP-7_7/13/2023_10:05:50 - remove last 30 sec x
+##MSM-SF-UP-8_6/29/2023_10:47:00 - remove last 45 sec x
+##MSM-SF-UP-8_7/13/2023_10:20:40 - remove last 45 sec x
+##SWH-SF-TR-4_7/19/2023_14:01:50 - remove first 30 sec x
+##SWH-SF-TR-7_7/19/2023_13:52:30 - remove last 45 sec x
+##SWH-SF-UP-8_7/19/2023_12:25:00 - remove first 30 sec x
+
+
+##Already added notes to metadata for the ones I fixed
+##Add qaqc flags 
+#Fluxes that need to be removed
+remove_flags <- c("GCW-SF-TR-4-120_7/24/2023_12:47:40", 
+                  "GCW-SF-TR-4-50_7/17/2023_11:16:40", 
+                  "GCW-SF-TR-5_7/11/2023_9:32:00", 
+                  "GCW-SF-TR-5_7/17/2023_10:55:50", 
+                  "GCW-SF-UP-C7_7/24/2023_13:37:30", 
+                  "GCW-SF-UP-C9_7/24/2023_13:49:20", 
+                  "GWI-SF-TR-2_7/20/2023_10:05:00", 
+                  "GWI-SF-TR-5_7/20/2023_10:36:40", 
+                  "GWI-SF-UP-2_7/20/2023_10:54:40", 
+                  "GWI-SF-UP-5_7/20/2023_11:28:40", 
+                  "GWI-SF-UP-6_7/20/2023_11:10:00", 
+                  "MSM-SF-UP-5_6/29/2023_10:33:00", 
+                  "SWH-SF-TR-1_7/19/2023_10:25:00", 
+                  "SWH-SF-TR-2_7/19/2023_11:29:00", 
+                  "SWH-SF-TR-3_7/19/2023_10:34:45", 
+                  "SWH-SF-TR-6_7/19/2023_14:06:40", 
+                  "SWH-SF-UPC-3_7/19/2023_13:09:10", 
+                  "GCW-SF-TR-1_7/24/2023_13:15:50", 
+                  "GCW-SF-TR-3_7/11/2023_10:03:20", 
+                  "MSM-SF-UP-4_6/29/2023_10:28:00", 
+                  "GCW-SF-UP-C19_7/24/2023_13:43:20", 
+                  "GCW-SF-TR-4_6/28/2023_14:37:30")
+fluxes$qaqc_flag <- NA
+fluxes <- fluxes %>%
+    mutate(qaqc_flag = ifelse(is.na(qaqc_flag) & Plot %in% remove_flags, "messy flux, remove", qaqc_flag))
+
+#Any other fluxes that had low R squared but are okay otherwise
+fluxes <- fluxes %>%
+    mutate(qaqc_flag = ifelse(is.na(qaqc_flag) & Plot %in% bad_plots, "low r squared, but checked and flux is okay", qaqc_flag))
+
+###########################
+
+
+```
+
+## Look at the really high or really low ones to see if there is a timing issue or something
+```{r, echo=FALSE}
+
+### pull out fluxes in the 5% and 95% tails to look at really high and really low 
+tail_plots <- unique(tails$Plot)
+
+#Loop to run five random plots subset above 
+for(P in tail_plots){ 
+  r1 <- subset(alldat, Plot == P)
+  r1 <- r1[-c(1:10), ]
+  p1 <- ggplot(r1, aes(TIMESTAMP, CO2)) + geom_point() + theme_classic() +
+  ylab(expression(paste( CO [2], " (ppm)"))) +
+  xlab("Time") + labs(title = P) + 
+  geom_smooth(color="red") + 
+  coord_cartesian(xlim = c(min(r1$TIMESTAMP), min(r1$TIMESTAMP)+first(r1$Obs_length)))
+  print(p1)
+  }
+
+#would be nice to put on the plot the flux estimate and if it is a high or low or something 
+####################
+
+##Almost all of these fluxes are already flagged to be removed 
+
+```
+
+## Look at the negative CO2 fluxes
+```{#r, echo=FALSE}
+
+### pull out negative fluxes and put them in a list 
+neg_plots <- unique(fluxes_negative$Plot)
+
+#Loop to run five random plots subset above 
+for(P in neg_plots){ 
+ r1 <- subset(alldat, Plot == P)
+  p1 <- ggplot(r1, aes(TIMESTAMP, CO2)) + geom_point() + theme_classic() +
+  ylab(expression(paste( CO [2], " (ppm)"))) +
+  xlab("Time") + labs(title = P) + 
+  geom_smooth(color="red")
+  print(p1)
+}
+
+####################Negative CO2 fluxes
+# add a flag for the fluxes that are negative for CO2 because they should be positive
+fluxes <- fluxes %>%
+    mutate(qaqc_flag = ifelse(is.na(qaqc_flag) & Plot %in% neg_plots, "negative CO2 flux, remove", qaqc_flag))
+
+```
+
+## Plot all fluxes
+```{r, echo=FALSE}
+
+#ffi_qaqc(fluxes, Plot, output_file = "qaqc.html", output_dir = getwd(), open_output = TRUE)
+
+### pull a random sample of good fluxes to check and plot 
+all_plots <- unique(fluxes$Plot)
+
+#Loop to run five random plots subset above 
+for(P in all_plots){ 
+  r1 <- subset(alldat, Plot == P)
+  r1 <- r1[-c(1:10), ]
+  p1 <- ggplot(r1, aes(TIMESTAMP, CO2)) + geom_point() + theme_classic() +
+  ylab(expression(paste( CO [2], " (ppm)"))) +
+  xlab("Time") + labs(title = P) + 
+  geom_smooth(color="red") + 
+  coord_cartesian(xlim = c(min(r1$TIMESTAMP), min(r1$TIMESTAMP)+first(r1$Obs_length)))
+  print(p1)
+  }
+
+####################
+
+
+```
+
+
+## Do some visualization of QAQC plots to assess fluxes  
+```{r, echo=FALSE}
+
+p1 <- ggplot(fluxes, aes(lin_flux.estimate, rob_flux.estimate, color = Plot)) +
+  geom_point(size=4) + geom_abline() + 
+  theme_classic() + 
+  labs(title = "A") + 
+  ylab(expression(paste( CH [4], " Flux (nmol m"^-2* " s"^-1*") Robust Method"))) +
+  xlab(expression(paste( CH [4], " Flux (nmol m"^-2* " s"^-1*") Linear Method"))) +
+  guides(color = guide_legend(title = "Plot")) +
+  theme(legend.position="none") +
+  theme(axis.title.x = element_text(size=12), axis.text = element_text(size=12),
+        axis.title.y = element_text(size=12), legend.text=element_text(size=12),
+        panel.border = element_rect(colour = "black", fill=NA, linewidth =1), 
+        aspect.ratio = 1)
+p1
+
+
+p2 <- ggplot(fluxes, aes(lin_r.squared, poly_r.squared, color = Plot)) +
+  geom_point(size=4) + geom_abline() + 
+  theme_classic() + 
+  xlim(0,1) + ylim(0,1) +
+  labs(title = "B") + 
+  ylab(expression(paste("R"^2* " Second-Order Polynomial"))) +
+  xlab(expression(paste("R"^2* " Linear Model"))) +
+  guides(color = guide_legend(title = "Plot")) + 
+  theme(legend.position="none") +
+  theme(axis.title.x = element_text(size=12), axis.text = element_text(size=12),
+        axis.title.y = element_text(size=12), legend.text=element_text(size=12),
+        panel.border = element_rect(colour = "black", fill=NA, linewidth =1), 
+        aspect.ratio = 1)
+p2
+
+p3 <- ggplot(fluxes, aes(lin_flux.estimate, HM81_flux.estimate, color = lin_r.squared )) +
+  geom_point(size=4) + geom_abline() + 
+  theme_classic() + 
+  #xlim(0,50) + #ylim(0,50) +
+  labs(title = "C") + 
+  ylab(expression(paste( CH [4], " Flux (nmol m"^-2* " s"^-1*") HM1981 Method"))) +
+  xlab(expression(paste( CH [4], " Flux (nmol m"^-2* " s"^-1*") Linear Method"))) +
+  guides(color = guide_legend(title = "Plot")) + 
+  theme(legend.position="right") +
+  theme(axis.title.x = element_text(size=12), axis.text = element_text(size=12),
+        axis.title.y = element_text(size=12), legend.text=element_text(size=12),
+        panel.border = element_rect(colour = "black", fill=NA, linewidth =1), 
+        aspect.ratio = 1)
+p3
+
+#ggarrange(p1, p2, p3, ncol=3, nrow=1) #, common.legend = TRUE, legend="none")
+```
+
+## Pull together dataframe and export for use elsewhere 
+```{r, echo=FALSE}
+
+#head(fluxes1)
+
+####Already flagged poor fluxes, negative fluxes, and low r squared fluxes that are actually okay
+# 
+# #make new columns with the plot; zone; replicate 
+# IDs <- data.frame(do.call('rbind', strsplit(as.character(fluxes$Plot),'_',fixed=TRUE)))
+# colnames(IDs) <- c("Plot", "Date", "Orig_start_time")
+# head(IDs)
+# 
+# #rejoin them to the dataframe
+# allflux <- cbind(IDs, fluxes)
+
+##Add in notes from metadata
+metadat_notes <- metadat[, c("Plot", "Temp", "Notes", "Site")]
+allflux_notes <- fluxes %>% 
+  left_join(metadat_notes, by=c("Plot"="Plot")) %>% 
+  separate(Plot, into = c("Plot", "Date", "Orig_time_start"), sep = "_")
+
+#export as a csv to the folder that you want 
+write.csv(allflux_notes, file="Processed Data/COMPASS_Synoptic_CB_Tree_Fluxes_2023_CO2.csv")           #Change file name
+
+```
+
+# If you need to look at fluxes from a certain day to see how the concentrations before and after look:
+# this doesn't work unless you reload and don't filter out the non matched data because you want to see what is before and after 
+# and we take that out in the filter step *** 
+```{r, echo=FALSE}
+
+# #SWH 2025-07 because there are one or two that look funky  
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#          ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(200, 5250) +
+#       xlim(c(as.POSIXct('2025-07-24 06:50:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-07-24 08:30:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# 
+# print(p)
+# 
+# #GWI 2025-06 because there are a few that are odd and wonky 
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#   ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(100, 1500) +
+#   xlim(c(as.POSIXct('2025-06-27 04:55:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-06-27 10:15:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# print(p)
+# 
+# #GCW 2025-06 because there are a few that are odd and wonky 
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#   ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(100, 1500) +
+#   xlim(c(as.POSIXct('2025-06-19 02:55:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-06-19 7:15:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# print(p)
+# 
+# #MSM 2025-06 because there are a few that are odd and wonky 
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#   ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(100, 1500) +
+#   xlim(c(as.POSIXct('2025-06-18 05:45:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-06-18 8:35:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# print(p)
+# 
+# #SWH 2025-06 because there are a few that are odd and wonky 
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#   ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(100, 1500) +
+#   xlim(c(as.POSIXct('2025-06-26 02:45:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-06-26 12:15:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# print(p)
+# 
+# #GWI 2025-07 because there are a few that are odd and wonky 
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#   ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(100, 1500) +
+#   xlim(c(as.POSIXct('2025-07-25 05:45:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-07-25 8:15:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# print(p)
+# 
+# #GWI 2025-10 because there are a few that are odd and wonky 
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#   ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(100, 1500) +
+#   xlim(c(as.POSIXct('2025-10-23 05:15:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-10-23 10:15:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# print(p)
+# 
+# #SWH 2025-10 because there are a few that are odd and wonky 
+# p <- ggplot(alldat, aes(TIMESTAMP, CO2, color = Plot)) + geom_point() + theme_classic() + 
+#   ylab(expression(paste( CO [2], " (ppmv)"))) + ylim(100, 1500) +
+#   xlim(c(as.POSIXct('2025-10-24 04:35:00', format = "%Y-%m-%d %H:%M:%S"),
+#          as.POSIXct('2025-10-24 8:45:00', format = "%Y-%m-%d %H:%M:%S"))) + theme(legend.position="none")
+# print(p)
+
+```
+
