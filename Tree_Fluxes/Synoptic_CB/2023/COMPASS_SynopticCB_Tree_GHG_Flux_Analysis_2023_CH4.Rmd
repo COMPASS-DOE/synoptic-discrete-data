@@ -1,9 +1,11 @@
 ---
-title: "COMPASS_SynopticCB_Tree_GHG_Flux_Calcs"
+title: "COMPASS_SynopticCB_Tree_GHG_Flux_CH4"
 author: "Stephanie J. Wilson"
 date: "2025-09-09"
 output: pdf_document
 ---
+##Remove duplicate Licor data and check those fluxes!
+##Finish checking tail fluxes 
 
 ##Add Required Packages
 ```{r packages, include=FALSE}
@@ -35,21 +37,25 @@ alldat <- data.table::rbindlist(alldat1, fill=TRUE)
 ## Read in metadata file and match to raw data
 ```{r}
 #read in metadata file
-md <- "Raw Data/COMPASS_SynopticCB_TreeFlux_Metadata_2023.csv"
+md <- "Raw Data/COMPASS_SynopticCB_TreeFlux_Metadata_2023_edited.csv"
 metadat <- read.csv(md)
 
 #can remove any row that have NA's in the date column 
 metadat <- metadat %>%
-  filter(!is.na(Date))
+  filter(!is.na(Date)) %>% 
+  select(-X)
 
 head(metadat) 
 
-#need to make a unique plot id that includes the date or an obs number
-metadat$Plot <- paste0(metadat$Plot, "-", seq_len(nrow(metadat)))
-metadat$Obs_length <- 90
-
 metadat <- metadat %>% 
-  mutate(Dead_band = ifelse(is.na(Dead_band), 10, Dead_band))
+  mutate(Dead_band = ifelse(is.na(Dead_band), 10, Dead_band)) %>% 
+  # mutate(Obs_length = 90) %>% 
+  mutate(Obs_length = ifelse(is.na(Obs_length), 90, Obs_length)) %>% 
+  mutate(SN = case_when(
+    Instrument == "Gru" ~ "TG10-01087", 
+    Instrument == "Louise" ~ "TG10-01286", 
+    TRUE ~ NA)) #%>% 
+  #mutate(Sample_ID = Plot)
 
 head(metadat)
 ```
@@ -71,6 +77,7 @@ alldat$Volume <- metadat$Volume[alldat$metadat_row]
 alldat$Temp <- metadat$Temp[alldat$metadat_row]
 alldat$Site <- metadat$Site[alldat$metadat_row]
 alldat$Dead_band <- metadat$Dead_band[alldat$metadat_row]
+alldat$Obs_length <- metadat$Obs_length[alldat$metadat_row]
 metadat$metadat_row <- seq_len(nrow(metadat))
 
 #remove the rows that don't match to metadata 
@@ -141,7 +148,7 @@ tails <- rbind(fluxes_low, fluxes_high)
 ## Check the fluxes for which I changed the start time due to lags or ebullition (recorded in notes of metadata)
 ```{r}
 
-tobechecked <- c()
+tobechecked <- c("GCW-SF-TR-4_7/11/2023_10:00:00", "GCW-SF-UP-C7_7/24/2023_13:37:30", "SWH-SF-TR-6_7/19/2023_14:06:40", "SWH-SF-UPC-5_7/19/2023_13:31:00")
 
 colnames <- c("Plot")
 
@@ -151,7 +158,8 @@ for(P in tobechecked){
   p1 <- ggplot(r1, aes(TIMESTAMP, CH4)) + geom_point() + theme_classic() +
   ylab(expression(paste( CH [4], " (ppb)"))) +
   xlab("Time") + labs(title = P) + 
-  geom_smooth()
+  geom_smooth() + 
+  coord_cartesian(xlim = c(min(r1$TIMESTAMP)+first(r1$Dead_band), min(r1$TIMESTAMP)+first(r1$Obs_length)))
   print(p1)
   }
 
@@ -178,7 +186,8 @@ for(P in good_sample){
   p1 <- ggplot(r1, aes(TIMESTAMP, CH4)) + geom_point() + theme_classic() +
   ylab(expression(paste( CH [4], " (ppb)"))) +
   xlab("Time") + labs(title = P) + 
-  geom_smooth()
+  geom_smooth() + 
+  coord_cartesian(xlim = c(min(r1$TIMESTAMP)+first(r1$Dead_band), min(r1$TIMESTAMP)+first(r1$Obs_length)))
   print(p1)
   }
 
@@ -198,14 +207,35 @@ for(P in bad_plots){
   p1 <- ggplot(r1, aes(TIMESTAMP, CH4)) + geom_point() + theme_classic() +
   ylab(expression(paste( CH [4], " (ppb)"))) +
   xlab("Time") + labs(title = P) + 
-  geom_smooth()
+  geom_smooth() + 
+  coord_cartesian(xlim = c(min(r1$TIMESTAMP)+first(r1$Dead_band), min(r1$TIMESTAMP)+first(r1$Obs_length)))
   print(p1)
   }
 
-
+####################
 #Notes on the bad ones 
+##Fluxes to remove: 
+##GCW-SF-TR-2_7/11/2023_10:36:20 - large jump in the middle 
+##GCW-SF-TR-4-170_7/24/2023_12:47:40 - large drop in the middle 
+##GCW-SF-TR-5_7/11/2023_9:32:00 - large peak at start 
+##GCW-SF-TR-5_7/17/2023_10:55:50 - very messy 
+##MSM-SF-TR-6_6/29/2023_11:00:00 - large peak in middle 
+##MSM-SF-UP-4_6/29/2023_10:28:00 - very messy, large changes 
+##MSM-SF-UP-5_6/29/2023_10:33:00 - large peak in middle 
+##SWH-SF-UP-3_7/19/2023_11:51:40 - very messy 
+##SWH-SF-UPC-4_7/19/2023_13:25:50 - peak in middle 
+##SWH-SF-UPC-3_7/19/2023_13:09:10 - very messy, several peaks 
+##SWH-SF-UPC-2_7/19/2023_13:17:30 - very messy
+##GWI-SF-UP-5_7/20/2023_11:28:40 - large drop in middle 
+##SWH-SF-TR-2_7/19/2023_11:29:00 - large peak in middle
 
 ##Fluxes to change: 
+##GCW-SF-TR-4_7/11/2023_10:00:00 - remove 30 sec from obs length
+##GCW-SF-UP-C7_7/24/2023_13:37:30 - add 30 sec to start time
+##SWH-SF-TR-2_7/19/2023_11:29:00 - add 15 sec to start time
+##SWH-SF-TR-6_7/19/2023_14:06:40 - remove last 15 sec 
+##SWH-SF-UPC-5_7/19/2023_13:31:00 - remove last 20 sec
+
 
 ##Added notes to metadata for the ones I fixed
 
@@ -220,7 +250,7 @@ fluxes <- fluxes %>%
     mutate(qaqc_flag = ifelse(is.na(qaqc_flag) & Plot %in% high_CH4_flags, "Unusually high CH4 values, remove", qaqc_flag))
 
 #Fluxes that need to be removed
-remove_flags <- c()
+remove_flags <- c("GCW-SF-TR-2_7/11/2023_10:36:20", "GCW-SF-TR-4-170_7/24/2023_12:47:40", "GCW-SF-TR-5_7/11/2023_9:32:00", "GCW-SF-TR-5_7/17/2023_10:55:50", "MSM-SF-TR-6_6/29/2023_11:00:00", "MSM-SF-UP-4_6/29/2023_10:28:00", "MSM-SF-UP-5_6/29/2023_10:33:00", "SWH-SF-UP-3_7/19/2023_11:51:40", "SWH-SF-UPC-4_7/19/2023_13:25:50", "SWH-SF-UPC-3_7/19/2023_13:09:10", "SWH-SF-UPC-2_7/19/2023_13:17:30", "GWI-SF-UP-5_7/20/2023_11:28:40", "SWH-SF-TR-2_7/19/2023_11:29:00")
 
 fluxes <- fluxes %>%
     mutate(qaqc_flag = ifelse(is.na(qaqc_flag) & Plot %in% remove_flags, "messy flux, remove", qaqc_flag))
@@ -245,7 +275,8 @@ for(P in tail_plots){
   p1 <- ggplot(r1, aes(TIMESTAMP, CH4)) + geom_point() + theme_classic() +
   ylab(expression(paste( CH [4], " (ppb)"))) +
   xlab("Time") + labs(title = P) + 
-  geom_smooth()
+  geom_smooth() + 
+  coord_cartesian(xlim = c(min(r1$TIMESTAMP)+first(r1$Dead_band), min(r1$TIMESTAMP)+first(r1$Obs_length)))
   print(p1)
   }
 
@@ -347,7 +378,7 @@ allflux_notes <- allflux %>%
   left_join(metadat_notes, by=c("Plot"="Plot"))
 
 #export as a csv to the folder that you want 
-write.csv(allflux_notes, file="Processed Data/COMPASS_Synoptic_CB_Macrophyte_Fluxes_Final_2026_CH4.csv")           #Change file name
+write.csv(allflux_notes, file="Processed Data/COMPASS_Synoptic_CB_Tree_Fluxes_2023_CH4.csv")           #Change file name
 
 
 ```
