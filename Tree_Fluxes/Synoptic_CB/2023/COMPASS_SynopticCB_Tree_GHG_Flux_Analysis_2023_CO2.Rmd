@@ -30,61 +30,19 @@ alldat1 <- lapply(L, ffi_read_LI7810)
 
 alldat2 <- data.table::rbindlist(alldat1, fill=TRUE)
 
+alldat_eastern <- alldat2 %>% 
+  filter(TZ == "US/Eastern") %>% 
+  mutate(TIMESTAMP = with_tz(TIMESTAMP, tzone = "US/Eastern")) %>% 
+  mutate(TIMESTAMP = force_tz(TIMESTAMP, tzone = "EST"))
+
+alldat_est <- alldat2 %>% 
+  filter(TZ == "EST")
+
+alldat3 <- bind_rows(alldat_eastern, alldat_est)
+
 ##Fix days where there are multiple licors
-alldat_check <- alldat2 %>%
-  mutate(
-    remove = (
-      TIMESTAMP > ymd_hms("2023-06-21 11:50:00", tz = "EST") &
-      TIMESTAMP < ymd_hms("2023-06-21 12:00:00", tz = "EST") &
-      SN == "TG10-01087"
-    ) | (
-      TIMESTAMP > ymd_hms("2023-06-21 10:56:00", tz = "EST") &
-      TIMESTAMP < ymd_hms("2023-06-21 11:50:00", tz = "EST") &
-      SN == "TG10-01286"
-    )
-  )
-
-
-test3 <- alldat_check %>%
-  filter(remove) %>%
-  group_by(SN) %>%
-  summarise(
-    n_removed = n(),
-    start_time = min(TIMESTAMP),
-    end_time = max(TIMESTAMP),
-    .groups = "drop"
-  )
-
-
-alldat <- alldat_check %>%
-  filter(!coalesce(remove, FALSE)) %>%
-  select(-remove)
-
-# 
-# alldat <- alldat2 %>% 
-# ##Remove Gru for 6/21/2023_11:53:00 flux
-#   filter(!(TIMESTAMP > ymd_hms("2023-06-21 11:53:00", tz = "EST") & TIMESTAMP < ymd_hms("2023-06-21 12:00:00", tz = "EST") & SN == "TG10-01087")) %>% 
-# ##Remove Louise for 6/21/2023_10:56:00 to 6/21/2023_11:53:00 fluxes
-#   filter(!(TIMESTAMP > ymd_hms("2023-06-21 10:56:00", tz = "EST") & TIMESTAMP < ymd_hms("2023-06-21 11:53:00", tz = "EST") & SN == "TG10-01286"))
-# 
-# removed_data <- anti_join(alldat2, alldat, by = c("TIMESTAMP", "SN"))
-# 
-# View(removed_data)
-# 
-# test <- removed_data %>%
-#   group_by(SN) %>%
-#   summarise(
-#     n_removed = n(),
-#     start_time = min(TIMESTAMP),
-#     end_time = max(TIMESTAMP),
-#     .groups = "drop"
-#   )
-# 
-# test1 <- alldat2 %>% 
-#   filter(TIMESTAMP > "2023-06-21 11:53:00",
-#          TIMESTAMP < "2023-06-21 12:00:00",
-#          SN == "TG10-01087")
-# tz(alldat2$TIMESTAMP)
+alldat <- alldat3 %>%
+  filter(!(TIMESTAMP < as.POSIXct("2023-06-21 11:50:00") & SN == "TG10-01286"))
 
 ```
 
@@ -130,6 +88,14 @@ alldat$metadat_row <- ffi_metadata_match(
   start_times = metadat$Time_start,
   obs_lengths = metadat$Obs_length) 
 head(alldat)
+
+# Find which row numbers in 'metadat' had zero matching timestamps
+unmatched_meta_indices <- setdiff(seq_len(nrow(metadat)), unique(alldat$metadat_row))
+
+# View the unmatched metadata entries
+unmatched_fluxes <- metadat[unmatched_meta_indices, ]
+write.csv(unmatched_fluxes, "unmatched_fluxes.csv")
+##Some fluxes weren't matching because the Date was in character not Date format in the Excel file! 
 
 # metadat |>
 #   group_by(Date, Time_start) |>

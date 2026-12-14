@@ -30,7 +30,37 @@ head(L)
 #Read in the data 
 alldat1 <- lapply(L, ffi_read_LI7810)
 
-alldat <- data.table::rbindlist(alldat1, fill=TRUE)
+alldat2 <- data.table::rbindlist(alldat1, fill=TRUE)
+
+##Fix days where there are multiple licors
+alldat_check <- alldat2 %>%
+  mutate(
+    remove = (
+      TIMESTAMP > ymd_hms("2023-06-21 11:50:00", tz = "EST") &
+      TIMESTAMP < ymd_hms("2023-06-21 12:00:00", tz = "EST") &
+      SN == "TG10-01087"
+    ) | (
+      TIMESTAMP > ymd_hms("2023-06-21 10:56:00", tz = "EST") &
+      TIMESTAMP < ymd_hms("2023-06-21 11:50:00", tz = "EST") &
+      SN == "TG10-01286"
+    )
+  )
+
+
+test3 <- alldat_check %>%
+  filter(remove) %>%
+  group_by(SN) %>%
+  summarise(
+    n_removed = n(),
+    start_time = min(TIMESTAMP),
+    end_time = max(TIMESTAMP),
+    .groups = "drop"
+  )
+
+
+alldat <- alldat_check %>%
+  filter(!coalesce(remove, FALSE)) %>%
+  select(-remove)
 
 ```
 
@@ -289,7 +319,7 @@ for(P in tail_plots){
 ```
 
 ## Plot all fluxes
-```{r, echo=FALSE}
+```{#r, echo=FALSE}
 
 #ffi_qaqc(fluxes, Plot, output_file = "qaqc.html", output_dir = getwd(), open_output = TRUE)
 
