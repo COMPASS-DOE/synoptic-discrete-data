@@ -32,35 +32,19 @@ alldat1 <- lapply(L, ffi_read_LI7810)
 
 alldat2 <- data.table::rbindlist(alldat1, fill=TRUE)
 
+alldat_eastern <- alldat2 %>% 
+  filter(TZ == "US/Eastern") %>% 
+  mutate(TIMESTAMP = with_tz(TIMESTAMP, tzone = "US/Eastern")) %>% 
+  mutate(TIMESTAMP = force_tz(TIMESTAMP, tzone = "EST"))
+
+alldat_est <- alldat2 %>% 
+  filter(TZ == "EST")
+
+alldat3 <- bind_rows(alldat_eastern, alldat_est)
+
 ##Fix days where there are multiple licors
-alldat_check <- alldat2 %>%
-  mutate(
-    remove = (
-      TIMESTAMP > ymd_hms("2023-06-21 11:50:00", tz = "EST") &
-      TIMESTAMP < ymd_hms("2023-06-21 12:00:00", tz = "EST") &
-      SN == "TG10-01087"
-    ) | (
-      TIMESTAMP > ymd_hms("2023-06-21 10:56:00", tz = "EST") &
-      TIMESTAMP < ymd_hms("2023-06-21 11:50:00", tz = "EST") &
-      SN == "TG10-01286"
-    )
-  )
-
-
-test3 <- alldat_check %>%
-  filter(remove) %>%
-  group_by(SN) %>%
-  summarise(
-    n_removed = n(),
-    start_time = min(TIMESTAMP),
-    end_time = max(TIMESTAMP),
-    .groups = "drop"
-  )
-
-
-alldat <- alldat_check %>%
-  filter(!coalesce(remove, FALSE)) %>%
-  select(-remove)
+alldat <- alldat3 %>%
+  filter(!(TIMESTAMP < as.POSIXct("2023-06-21 11:50:00") & SN == "TG10-01286"))
 
 ```
 
@@ -100,6 +84,13 @@ alldat$metadat_row <- ffi_metadata_match(
   start_times = metadat$Time_start,
   obs_lengths = metadat$Obs_length) 
 head(alldat)
+
+# Find which row numbers in 'metadat' had zero matching timestamps
+unmatched_meta_indices <- setdiff(seq_len(nrow(metadat)), unique(alldat$metadat_row))
+
+# View the unmatched metadata entries
+unmatched_fluxes <- metadat[unmatched_meta_indices, ]
+write.csv(unmatched_fluxes, "unmatched_fluxes_ch4.csv")
 
 #Set plot, temp, volume, etc. here 
 alldat$Plot <- metadat$Plot[alldat$metadat_row]
@@ -245,22 +236,7 @@ for(P in bad_plots){
 ####################
 #Notes on the bad ones 
 ##Fluxes to remove: 
-##GCW-SF-TR-2_7/11/2023_10:36:20 - large jump in the middle 
-##GCW-SF-TR-4-170_7/24/2023_12:47:40 - large drop in the middle 
-##GCW-SF-TR-5_7/11/2023_9:32:00 - large peak at start 
-##GCW-SF-TR-5_7/17/2023_10:55:50 - very messy 
-##MSM-SF-TR-6_6/29/2023_11:00:00 - large peak in middle 
-##MSM-SF-UP-4_6/29/2023_10:28:00 - very messy, large changes 
-##MSM-SF-UP-5_6/29/2023_10:33:00 - large peak in middle 
-##SWH-SF-UP-3_7/19/2023_11:51:40 - very messy 
-##SWH-SF-UPC-4_7/19/2023_13:25:50 - peak in middle 
-##SWH-SF-UPC-3_7/19/2023_13:09:10 - very messy, several peaks 
-##SWH-SF-UPC-2_7/19/2023_13:17:30 - very messy
-##GWI-SF-UP-5_7/20/2023_11:28:40 - large drop in middle 
-##SWH-SF-TR-2_7/19/2023_11:29:00 - large peak in middle
-
-##GCW-SF-TR-1_7/24/2023_13:15:50 - peak in middle, messy at end 
-
+##GCW-SF-TR-6_7/24/2023_13:04:10 - large drop in middle 
 
 ##Fluxes to change: 
 ##GCW-SF-TR-4_7/11/2023_10:00:00 - remove 30 sec from obs length
@@ -283,7 +259,7 @@ fluxes <- fluxes %>%
     mutate(qaqc_flag = ifelse(is.na(qaqc_flag) & Plot %in% high_CH4_flags, "Unusually high CH4 values, remove", qaqc_flag))
 
 #Fluxes that need to be removed
-remove_flags <- c("GCW-SF-TR-2_7/11/2023_10:36:20", "GCW-SF-TR-4-170_7/24/2023_12:47:40", "GCW-SF-TR-5_7/11/2023_9:32:00", "GCW-SF-TR-5_7/17/2023_10:55:50", "MSM-SF-TR-6_6/29/2023_11:00:00", "MSM-SF-UP-4_6/29/2023_10:28:00", "MSM-SF-UP-5_6/29/2023_10:33:00", "SWH-SF-UP-3_7/19/2023_11:51:40", "SWH-SF-UPC-4_7/19/2023_13:25:50", "SWH-SF-UPC-3_7/19/2023_13:09:10", "SWH-SF-UPC-2_7/19/2023_13:17:30", "GWI-SF-UP-5_7/20/2023_11:28:40", "SWH-SF-TR-2_7/19/2023_11:29:00", "GCW-SF-TR-1_7/24/2023_13:15:50")
+remove_flags <- c("GCW-SF-TR-6_7/24/2023_13:04:10")
 
 fluxes <- fluxes %>%
     mutate(qaqc_flag = ifelse(is.na(qaqc_flag) & Plot %in% remove_flags, "messy flux, remove", qaqc_flag))
@@ -319,7 +295,7 @@ for(P in tail_plots){
 ```
 
 ## Plot all fluxes
-```{#r, echo=FALSE}
+```{r, echo=FALSE}
 
 #ffi_qaqc(fluxes, Plot, output_file = "qaqc.html", output_dir = getwd(), open_output = TRUE)
 
