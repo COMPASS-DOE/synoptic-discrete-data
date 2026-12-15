@@ -8,7 +8,7 @@ Sampling Locations: COMPASS Synoptic Sites: MSM, GWI
 
 <br>
 
-Wilson S ; Erin F ; Phillips E ; Read Z ; Stearns A ; Bailey V ; Megonigal J P (20XX): COMPASS-FME Synoptic Site Rhizon porewater samples (Rhizons). COMPASS-FME, ESS-DIVE repository. Dataset. doi:TBD accessed via Link TBD.
+Wilson S ; Erin F ; Phillips E ; Read Z ; Stearns A ; Bailey V ; Megonigal J P (2026): COMPASS-FME Synoptic Site Rhizon porewater samples (Rhizons). COMPASS-FME, ESS-DIVE repository. Dataset. [doi:10.15485/3818638](https://data.ess-dive.lbl.gov/view/doi:10.15485/3818638).
 
 <br>
 
