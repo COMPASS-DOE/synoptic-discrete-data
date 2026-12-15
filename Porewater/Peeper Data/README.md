@@ -8,7 +8,7 @@ Sampling Locations: COMPASS Synoptic Sites: MSM
 
 <br>
 
-Wilson S ; Fien E ; Phillips E ; Read Z ; Stearns A ; Ward N; Bailey V; Megonigal J P (20XX): COMPASS-FME Synoptic Site MSM Groundwater Peeper Well Profiles (Peeper Wells). COMPASS-FME, ESS-DIVE repository. Dataset. doi:TBD accessed via Link TBD.
+Wilson S ; Fien E ; Phillips E ; Read Z ; Stearns A ; Ward N; Bailey V; Megonigal J P (2026): COMPASS-FME Synoptic Site MSM Groundwater Peeper Well Profiles (Peeper Wells). COMPASS-FME, ESS-DIVE repository. Dataset. [doi:10.15485/3818658](https://data.ess-dive.lbl.gov/view/doi:10.15485/3818658).
 
 <br>
 
