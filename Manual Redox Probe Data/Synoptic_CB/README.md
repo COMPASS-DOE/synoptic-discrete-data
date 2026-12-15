@@ -8,7 +8,7 @@ Sampling Locations: COMPASS Synoptic Sites: MSM, GWI, GCW, SWH
 
 <br>
 
-Wilson S ; Chin, N ; Phillips E ; Read Z ; Stearns A ; Bailey V ; Megonigal J P (20XX): COMPASS-FME Synoptic Site Soil Redox Profiles (Manual Redox Probe). COMPASS-FME, ESS-DIVE repository. Dataset. doi:TBD accessed via Link TBD.
+Wilson S ; Chin, N ; Phillips E ; Read Z ; Stearns A ; Bailey V ; Megonigal J P (2026): COMPASS-FME Synoptic Site Soil Redox Profiles (Manual Redox Probe). COMPASS-FME, ESS-DIVE repository. Dataset. [doi:10.15485/3818659](https://data.ess-dive.lbl.gov/view/doi:10.15485/3818659).
 
 <br>
 
