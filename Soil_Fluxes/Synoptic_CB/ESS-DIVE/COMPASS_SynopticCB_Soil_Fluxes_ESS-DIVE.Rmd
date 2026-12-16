@@ -87,24 +87,24 @@ dd$Definition <- c(      "Project name",
                          "Methane R squared of the nonlinear model", 
                          "Methane Nonlinear root mean square error; indicative of how well the model fits the data", 
                          
-                         "Methane Linear lux estimate", 
-                         "Methane Linear model AIC value; indicative of the model's goodness of fit", 
-                         "Methane Standard error of the linear model slope", 
-                         "Methane Estimate of the linear model intercept", 
-                         "Methane Standard error of the linear model intercept", 
+                         "Methane linear flux estimate", 
+                         "Methane linear model AIC value; indicative of the model's goodness of fit", 
+                         "Methane standard error of the linear model slope", 
+                         "Methane estimate of the linear model intercept", 
+                         "Methane standard error of the linear model intercept", 
                          "Methane linear model p-value; indicative of the likelihood that observed relationship is due to chance", 
                          "Methane R squared of the linear model", 
-                         "Methane Linear root mean square error; indicative of how well the model fits the data", 
+                         "Methane linear root mean square error; indicative of how well the model fits the data", 
          
-                         "Methane Flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
-                         "Methane Robust linear model AIC value; indicative of the model's goodness of fit", 
-                         "Methane Convergence; TRUE or FALSE", 
-                         "Methane Standard error of the robust linear model slope", 
-                         "Methane Root mean square error of robust linear fit; indicative of how well the model fits the data", 
+                         "Methane flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
+                         "Methane Rrobust linear model AIC value; indicative of the model's goodness of fit", 
+                         "Methane convergence; TRUE or FALSE", 
+                         "Methane standard error of the robust linear model slope", 
+                         "Methane root mean square error of robust linear fit; indicative of how well the model fits the data", 
                          
                          "Methane 3-term polynomial model AIC value; indicative of model's goodness of fit", 
                          "Methane R squared of the polynomial model; used in comparison with linear R squared, above, as a warning of possible data nonlinearity", 
-                         "Methane Root mean square error of polynomial fit; indicative of how well the model fits the data", 
+                         "Methane root mean square error of polynomial fit; indicative of how well the model fits the data", 
                          "Methane flux flag generated during QAQC", 
          
                          "Carbon dioxide slope (flux) computed by a nonlinear regression based on one‐dimensional diffusion theory (Hutchinson & Mosier, 1981)", 
@@ -113,24 +113,24 @@ dd$Definition <- c(      "Project name",
                          "Carbon dioxide  R squared of the nonlinear model", 
                          "Carbon dioxide  Nonlinear root mean square error; indicative of how well the model fits the data", 
                          
-                         "Carbon dioxide  Linear lux estimate", 
-                         "Carbon dioxide  Linear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  Standard error of the linear model slope", 
-                         "Carbon dioxide  Estimate of the linear model intercept", 
-                         "Carbon dioxide  Standard error of the linear model intercept", 
+                         "Carbon dioxide  linear flux estimate", 
+                         "Carbon dioxide  linear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide  standard error of the linear model slope", 
+                         "Carbon dioxide  estimate of the linear model intercept", 
+                         "Carbon dioxide  standard error of the linear model intercept", 
                          "Carbon dioxide  linear model p-value; indicative of the likelihood that observed relationship is due to chance", 
                          "Carbon dioxide  R squared of the linear model", 
-                         "Carbon dioxide  Linear root mean square error; indicative of how well the model fits the data", 
+                         "Carbon dioxide  linear root mean square error; indicative of how well the model fits the data", 
          
-                         "Carbon dioxide  Flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
-                         "Carbon dioxide  Robust linear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  Convergence; TRUE or FALSE", 
-                         "Carbon dioxide  Standard error of the robust linear model slope", 
-                         "Carbon dioxide  Root mean square error of robust linear fit; indicative of how well the model fits the data", 
+                         "Carbon dioxide  flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
+                         "Carbon dioxide  robust linear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide  convergence; TRUE or FALSE", 
+                         "Carbon dioxide  standard error of the robust linear model slope", 
+                         "Carbon dioxide  root mean square error of robust linear fit; indicative of how well the model fits the data", 
                          
                          "Carbon dioxide  3-term polynomial model AIC value; indicative of model's goodness of fit", 
                          "Carbon dioxide  R squared of the polynomial model; used in comparison with linear R squared, above, as a warning of possible data nonlinearity", 
-                         "Carbon dioxide  Root mean square error of polynomial fit; indicative of how well the model fits the data", 
+                         "Carbon dioxide  root mean square error of polynomial fit; indicative of how well the model fits the data", 
                          "Carbon dioxide  flux flag generated during QAQC", 
                          
                          "Soil electrical conductivity value from Stevens HydraProbe (S/m)", 
@@ -531,7 +531,7 @@ write.csv(site_list, "Data package/site_list.csv", row.names = FALSE)
 
 #Create a text file that has the description of the data - This ideally should match the text that is in the data READ.ME 
 
-datadescription <- "These data are greenhouse gas fluxes collected from dedicated collars at the COMPASS (Coastal Observations, Mechanisms, and Predictions Across Systems and Scales) 'synoptic' sites in the Chesapeake Bay region: Global Change Research Wetland (GCW), Goodwin Islands (GWI), Moneystump (MSM), and Sweet Hall (SWH). These sites have space for time transects spanning coastal upland forest (UP), coastal upland forest transitioning to wetland (TR), and wetland (WC) plots. The Sweet Hall Marsh site also has a forested swamp as part of its transect (SWAMP). The dedicated soil collars were installed in 2022, five in each upland and transition zone, except for SWH transition which had 10 collars installed. Vegetation was removed from the soil collar prior to sampling to allow for measurements of soil fluxes. Fluxes were measured twice at each location for 1-2 minutes, monthly from about May to November for two years at each site, and then measurement frequency was decreased to every other month beginning in May and ending in November. Greenhouse gas concentrations (CH4, CO2) were measured with a LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR) attached to a Smart Chamber (LI-COR), and fluxes were estimated using the fluxfinder R package (Wilson et al., 2024)."
+datadescription <- "These data are trace gas (methane and carbon dioxide) fluxes collected from dedicated collars at the COMPASS (Coastal Observations, Mechanisms, and Predictions Across Systems and Scales) 'synoptic' sites in the Chesapeake Bay region: Global Change Research Wetland (GCW), Goodwin Islands (GWI), Moneystump (MSM), and Sweet Hall (SWH). These sites have space for time transects spanning coastal upland forest (UP), coastal upland forest transitioning to wetland (TR), and wetland (WC) plots. The Sweet Hall Marsh site also has a forested swamp as part of its transect (SWAMP) in between the UP and TR. Dedicated PVC soil flux collars were installed in 2022, five in each upland and transition zone, except for SWH which was installed in 2023 and where the TR has 10 collars installed to cover heterogeneous topography. Vegetation was removed from the soil collar prior to sampling to allow for measurements of soil fluxes. Fluxes were measured twice at each location for 1-2 minutes, monthly during the growing season from about May to November for two years at each site, then measurement frequency was decreased to every other month beginning in May and ending in November. Gas concentrations (methane and carbon dioxide) were measured with a LI-7810 CH4/CO2/H2O Trace Gas Analyzer (LI-COR) attached to a Smart Chamber (LI-COR), and fluxes were estimated using the fluxfinder R package (Wilson et al., 2024)."
 
 
 #write to a text file 
@@ -541,11 +541,11 @@ writeLines(datadescription, "Data package/SynopticCB_Redox_ESSDIVE_DataDescripti
 ```
 
 ## Keywords - NEED TO CHANGE! 
-```{#r data description}
+```{r data description}
 
 #Create a text file that has the keywords for the data 
 
-keywords <- "fluxes, wetland, Soil"
+keywords <- "trace gas fluxes, trace gases, terrestrial-aquatic-interface, soil"
 
 
 #write to a text file 
@@ -555,14 +555,14 @@ writeLines(keywords, "Data package/SynopticCB_Redox_ESSDIVE_keywords.txt")
 ```
 
 ## Create Author List - NEED TO CHANGE! 
-```{#r create author list}
+```{r create author list}
 
 #Pull in the common synoptic authors list: 
 authors_common <- read.csv(here("Metadata/Synoptic CB/", "COMPASS_SynopticCB_common_essdive_author_list.csv"))
 
 
 #create a list of the last names you want to pull 
-names_we_want <- c("Wilson","Chin", "Phillips", "Read", "Stearns","Bailey", "Megonigal")
+names_we_want <- c("Wilson","Chin", "Fien", "Phillips", "Read", "Stearns", "Ward", "Wegner","Bailey", "Megonigal")
 order_of_authors <- c(1:length(names_we_want))
 
 authors <- data.frame(
