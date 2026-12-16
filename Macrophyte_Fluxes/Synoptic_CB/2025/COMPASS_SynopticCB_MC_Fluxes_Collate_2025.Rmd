@@ -59,6 +59,36 @@ all_dat$Plot <- gsub("_W_", "_WC_", all_dat$Plot)
 
 ```
 
+##Add in Vegetation Metadata 
+```{r}
+
+veg <- read.csv("Raw Data/COMPASS_ChamberFlux_Metadata_2025a.csv") %>%
+  select(Plot, 21:last_col()) %>% 
+  mutate(Plot = gsub("_W_", "_WC_", Plot))
+
+all_dat1 <- all_dat %>% 
+  full_join(veg, by = "Plot") 
+
+no_veg <- all_dat1 %>% 
+  mutate(Veg_presence = if_else(
+    rowSums(!is.na(pick(57:last_col()))) == 0,
+    NA_real_,
+    rowSums(pick(57:last_col()), na.rm = TRUE)
+  )) %>% 
+  filter(is.na(Veg_presence))
+
+veg1 <- veg %>% 
+  mutate(Veg_presence = if_else(
+    rowSums(!is.na(pick(2:last_col()))) == 0,
+    NA_real_,
+    rowSums(pick(2:last_col()), na.rm = TRUE)
+  )) %>% 
+  filter(is.na(Veg_presence))
+
+nrow(no_veg)
+nrow(veg1)
+```
+
 ##Pull in Hydrago probe data
 ```{r, echo = FALSE}
 
@@ -68,7 +98,7 @@ hydrago_notes <- hydrago_notes %>%
   select(Plot, HydraGO_Notes)
 
 ##Combine with flux data
-all_dat1 <- all_dat %>% 
+all_dat2 <- all_dat1 %>% 
   left_join(hydrago_notes, by = "Plot")
 
 
@@ -85,7 +115,7 @@ hydrago <- hydrago %>%
 
 
 ##Find fluxes that are missing hydrago data: 
-missing_ids <- all_dat1 %>%
+missing_ids <- all_dat2 %>%
   filter(!(Plot %in% hydrago$Plot)) %>%
   filter(is.na(HydraGO_Notes)) %>%
   select(Plot) %>%
@@ -115,7 +145,7 @@ missing_ids <- missing_ids %>%
 write.csv(missing_ids, "fluxes_missing_hydrago_data_2025.csv", row.names = FALSE)
 
 ##Combine with flux data
-final_dat1 <- all_dat1 %>% 
+final_dat1 <- all_dat2 %>% 
   left_join(hydrago, by = "Plot")
 
 ```
