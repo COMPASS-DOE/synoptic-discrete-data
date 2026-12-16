@@ -33,8 +33,7 @@ library(here)
 final_data <- read.csv("../COMPASS_SynopticCB_MC_Fluxes_AllData.csv")
 
 final_data <- final_data %>% 
-  select(-c("Soil.Moisture.wfv", "Soil.Moisture.percent", "Soil.Temperature.C", "Bulk.EC.Raw.dS.per.m.", "Bulk.EC.TC.dS.per.m", "Pore.Water.EC.dS.per.m", "Pore.Water.EC.Offset", "Raw.Real.Dielectric", "Raw.Imaginary.Dielectric", "Loss.Tangent", "soil.EC.10cm.TEROS", "soil.salinity.10cm.TEROS", "soil.temp.10cm.TEROS", "soil.vwc.10cm.TEROS", "HydraGO_Notes", "tz_Licor"))
-
+  select(-c("soil.EC.10cm.TEROS", "soil.salinity.10cm.TEROS", "soil.temp.10cm.TEROS", "soil.vwc.10cm.TEROS", "HydraGO_Notes", "tz_Licor", "wx_tempavg15"))
 
 ##Separate by year for ESS-DIVE 
 final_data_2022 <- subset(final_data, Year == "2022")
@@ -53,8 +52,8 @@ write.csv(final_data_2026, "Data package/COMPASS_SynopticCB_Macrophyte_Fluxes_20
 ```
 
 
-## Create dd file
-```{r make metadata, include = FALSE}
+## Create dd file - need to edit this! 
+```{#r make metadata, include = FALSE}
 
 #pull the column names from the all_dat1 dataframe and create a new dataframe with them
 dd <- data.frame(column_or_row_name = colnames(final_data))
