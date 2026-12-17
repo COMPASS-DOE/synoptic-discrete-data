@@ -386,7 +386,7 @@ fluxes <- fluxes %>%
 ```
 
 ## Plot all fluxes
-```{r, echo=FALSE}
+```{#r, echo=FALSE}
 
 #ffi_qaqc(fluxes, Plot, output_file = "qaqc.html", output_dir = getwd(), open_output = TRUE)
 
@@ -481,6 +481,7 @@ p3
 metadat_notes <- metadat[, c("Plot", "Temp", "Notes", "Site")]
 allflux_notes <- fluxes %>% 
   left_join(metadat_notes, by=c("Plot"="Plot")) %>% 
+  mutate(Plot = gsub("Dead_tree", "Deadtree", Plot)) %>% 
   separate(Plot, into = c("Plot", "Date", "Orig_time_start"), sep = "_")
 
 #export as a csv to the folder that you want 
