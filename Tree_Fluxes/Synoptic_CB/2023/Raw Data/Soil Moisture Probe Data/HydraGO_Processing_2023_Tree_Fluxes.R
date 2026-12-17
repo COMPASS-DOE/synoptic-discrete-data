@@ -6,7 +6,7 @@ library(lubridate)
 
 # Read in files from folder with all 2022 files and make them all into one file 
 file.list <- list.files(pattern = "HydraGO.*\\.csv$")
-
+file.list
 #Read in the data 
 alldat1 <- lapply(file.list, read.csv)
 
@@ -56,7 +56,7 @@ alldat_redo <- alldat %>%
 
 ##Get Sapflow Data
 alldat <- alldat %>%
-  filter(str_detect(Memo, "SF"))
+  filter(str_detect(Memo, "SF")) ##Is this the only data for tree fluxes? What do the A-C data mean? 
 
 ##Summarize data across replicates
 alldat_sum <- alldat %>% 
