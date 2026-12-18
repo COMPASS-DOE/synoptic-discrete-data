@@ -81,7 +81,7 @@ dd$Definition <- c(      "Project name",
                          "Minimum timestamp over which the flux was computed", 
                          "Maximum timestamp over which the flux was computed", 
                          
-                         "Methane slope (flux) computed by a nonlinear regression based on one‐dimensional diffusion theory (Hutchinson & Mosier, 1981)", 
+                         "Methane slope (flux) computed by a nonlinear regression based on one-dimensional diffusion theory (Hutchinson & Mosier, 1981)", 
                          "Methane nonlinear model AIC value; indicative of the model's goodness of fit", 
                          "Methane Nonlinear model p-value; indicative of the likelihood that observed relationship is due to chance", 
                          "Methane R squared of the nonlinear model", 
@@ -107,31 +107,31 @@ dd$Definition <- c(      "Project name",
                          "Methane root mean square error of polynomial fit; indicative of how well the model fits the data", 
                          "Methane flux flag generated during QAQC", 
          
-                         "Carbon dioxide slope (flux) computed by a nonlinear regression based on one‐dimensional diffusion theory (Hutchinson & Mosier, 1981)", 
-                         "Carbon dioxide  nonlinear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  Nonlinear model p-value; indicative of the likelihood that observed relationship is due to chance", 
-                         "Carbon dioxide  R squared of the nonlinear model", 
-                         "Carbon dioxide  Nonlinear root mean square error; indicative of how well the model fits the data", 
+                         "Carbon dioxide slope (flux) computed by a nonlinear regression based on one-dimensional diffusion theory (Hutchinson & Mosier, 1981)", 
+                         "Carbon dioxide nonlinear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide Nonlinear model p-value; indicative of the likelihood that observed relationship is due to chance", 
+                         "Carbon dioxide R squared of the nonlinear model", 
+                         "Carbon dioxide Nonlinear root mean square error; indicative of how well the model fits the data", 
                          
-                         "Carbon dioxide  linear flux estimate", 
-                         "Carbon dioxide  linear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  standard error of the linear model slope", 
-                         "Carbon dioxide  estimate of the linear model intercept", 
-                         "Carbon dioxide  standard error of the linear model intercept", 
-                         "Carbon dioxide  linear model p-value; indicative of the likelihood that observed relationship is due to chance", 
-                         "Carbon dioxide  R squared of the linear model", 
-                         "Carbon dioxide  linear root mean square error; indicative of how well the model fits the data", 
+                         "Carbon dioxide linear flux estimate", 
+                         "Carbon dioxide linear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide standard error of the linear model slope", 
+                         "Carbon dioxide estimate of the linear model intercept", 
+                         "Carbon dioxide standard error of the linear model intercept", 
+                         "Carbon dioxide linear model p-value; indicative of the likelihood that observed relationship is due to chance", 
+                         "Carbon dioxide R squared of the linear model", 
+                         "Carbon dioxide linear root mean square error; indicative of how well the model fits the data", 
          
-                         "Carbon dioxide  flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
-                         "Carbon dioxide  robust linear model AIC value; indicative of the model's goodness of fit", 
-                         "Carbon dioxide  convergence; TRUE or FALSE", 
-                         "Carbon dioxide  standard error of the robust linear model slope", 
-                         "Carbon dioxide  root mean square error of robust linear fit; indicative of how well the model fits the data", 
+                         "Carbon dioxide flux estimate with a robust linear model; used in comparison with the linear flux_estimate, above, as a warning of possible influential outliers", 
+                         "Carbon dioxide robust linear model AIC value; indicative of the model's goodness of fit", 
+                         "Carbon dioxide convergence; TRUE or FALSE", 
+                         "Carbon dioxide standard error of the robust linear model slope", 
+                         "Carbon dioxide root mean square error of robust linear fit; indicative of how well the model fits the data", 
                          
-                         "Carbon dioxide  3-term polynomial model AIC value; indicative of model's goodness of fit", 
-                         "Carbon dioxide  R squared of the polynomial model; used in comparison with linear R squared, above, as a warning of possible data nonlinearity", 
-                         "Carbon dioxide  root mean square error of polynomial fit; indicative of how well the model fits the data", 
-                         "Carbon dioxide  flux flag generated during QAQC", 
+                         "Carbon dioxide 3-term polynomial model AIC value; indicative of model's goodness of fit", 
+                         "Carbon dioxide R squared of the polynomial model; used in comparison with linear R squared, above, as a warning of possible data nonlinearity", 
+                         "Carbon dioxide root mean square error of polynomial fit; indicative of how well the model fits the data", 
+                         "Carbon dioxide flux flag generated during QAQC", 
                          
                          "Soil electrical conductivity value from Stevens HydraProbe (S/m)", 
                          "Soil moisture value from Stevens HydraProbe (m3/m3)", 
@@ -429,9 +429,6 @@ dd$Method <- c(
 
 #write out the data dictionary associated with the data:
 write.csv(dd, "Data package/dd.csv", row.names = FALSE)
-
-#write out data dictionary associated with the data to the main folder: 
-write.csv(dd, here("Soil_Fluxes/Synoptic_CB/","COMPASS_SynopticCB_Soil_Fluxes_DataDictionary.csv"), row.names = FALSE)
 
 ```
 
