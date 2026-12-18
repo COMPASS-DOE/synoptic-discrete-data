@@ -72,95 +72,105 @@ hydrago <- read.csv("C:/Users/readz/OneDrive - Smithsonian Institution/synoptic-
 final_dat1 <- all_dat %>% 
   left_join(hydrago, by = c("Memo1", "Sample_Date")) %>% 
   rename(Sample_ID = Plot) %>% 
+  mutate(Sample_ID = gsub("SF-Deadtree", "SF_Deadtree_TR", Sample_ID)) %>% 
   mutate(Site = stringr::str_extract(Sample_ID, "GCW|GWI|SWH|MSM"),
-         Zone = stringr::str_extract(Sample_ID, "-UP-|UPC|TR|Deadtree"), 
-         Zone = gsub("-", "", Zone))
+         Plot = stringr::str_extract(Sample_ID, "-UP-|UPC|TR"), 
+         Plot = gsub("-", "", Plot))
 
 ##Want to change UPC to UP and UP to SWAMP for SWH
-unique(final_dat1$Zone)
+final_dat2 <- final_dat1 %>%
+  mutate(
+    Plot = case_when(
+      Site == "SWH" & Plot == "UP" ~ "SWAMP",
+      Site == "SWH" & Plot == "UPC" ~ "UP",
+      TRUE ~ Plot )) %>%  # leave other values unchanged 
+  mutate(
+    Sample_ID = case_when(
+      Site == "SWH" ~ str_replace_all(Sample_ID, c( "-UP-" = "-SWAMP-",  "-UPC-" = "-UP-")),
+      TRUE ~ Sample_ID) ) 
 
 ```
 
-##pull TEROS data for the zone during the time of the fluxes and put it into another column so that we can use that too.
-```{#r}
-# Soil sensors
-
-##Read in L1 Sensor Data from S Drive and only save necessary data
-# Path to zip file
-L2 <- "S:/Biogeochemistry/COMPASS/L2 Data/v2-1"
-
-# List CSV files inside the zip
-files <- list.files(path = L2, recursive = TRUE, full.names = TRUE)
-
-files <- files[
-  grepl("soil", files, ignore.case = TRUE) &
-  grepl("10cm", files, ignore.case = TRUE) &
-  grepl("SWH|GCW|MSM|GWI", files, ignore.case = TRUE) &
-  grepl("2023", files, ignore.case = TRUE) &
-  grepl("//.parquet$", files, ignore.case = TRUE)
-]
-
-teros <- files %>%
-  map_dfr(read_parquet)
-
-#Change W Plot to WC
-teros <- teros %>%
-  mutate(Plot = ifelse(Plot == "W", "WC", Plot))
-
-##Want to go from long to wide format
-teros_wide <- pivot_wider(teros, id_cols = c("TIMESTAMP", "Plot", "Site", "Instrument", "Instrument_ID", "Sensor_ID"), names_from = research_name, values_from = Value )
-
-##Average for each TIMESTAMP by Site, Plot, and Timestamp
-teros_wide_avg <- teros_wide %>%
-  group_by(Site, Plot, TIMESTAMP) %>%
-   dplyr::summarize(
-     soil.EC.10cm.TEROS = mean(`soil-EC-10cm`, na.rm=TRUE),
-     soil.salinity.10cm.TEROS = mean(`soil-salinity-10cm`, na.rm=TRUE),
-     soil.temp.10cm.TEROS = mean(`soil-temp-10cm`, na.rm=TRUE),
-     soil.vwc.10cm.TEROS = mean(`soil-vwc-10cm`, na.rm=TRUE))
-
-##Write out this dataframe
-write.csv(teros_wide_avg, file="Raw Data/TEROS_data.csv", row.names = FALSE)
-
-teros_wide_avg <- read.csv("Raw Data/TEROS_data.csv")
-colnames(teros_wide_avg)
+##pull TEROS data for the Plot during the time of the fluxes and put it into another column so that we can use that too.
+```{r, include = FALSE}
+# # Soil sensors
+# 
+# ##Read in L1 Sensor Data from S Drive and only save necessary data
+# # Path to zip file
+# L2 <- "S:/Biogeochemistry/COMPASS/L2 Data/v2-1"
+# 
+# # List CSV files inside the zip
+# files <- list.files(path = L2, recursive = TRUE, full.names = TRUE)
+# 
+# files <- files[
+#   grepl("soil", files, ignore.case = TRUE) &
+#   grepl("10cm", files, ignore.case = TRUE) &
+#   grepl("SWH|GCW|MSM|GWI", files, ignore.case = TRUE) &
+#   grepl("2023", files, ignore.case = TRUE) &
+#   grepl("//.parquet$", files, ignore.case = TRUE)
+# ]
+# 
+# teros <- files %>%
+#   map_dfr(read_parquet)
+# 
+# #Change W Plot to WC
+# teros <- teros %>%
+#   mutate(Plot = ifelse(Plot == "W", "WC", Plot))
+# 
+# ##Want to go from long to wide format
+# teros_wide <- pivot_wider(teros, id_cols = c("TIMESTAMP", "Plot", "Site", "Instrument", "Instrument_ID", "Sensor_ID"), names_from = research_name, values_from = Value )
+# 
+# ##Average for each TIMESTAMP by Site, Plot, and Timestamp
+# teros_wide_avg <- teros_wide %>%
+#   group_by(Site, Plot, TIMESTAMP) %>%
+#    dplyr::summarize(
+#      soil.EC.10cm.TEROS = mean(`soil-EC-10cm`, na.rm=TRUE),
+#      soil.salinity.10cm.TEROS = mean(`soil-salinity-10cm`, na.rm=TRUE),
+#      soil.temp.10cm.TEROS = mean(`soil-temp-10cm`, na.rm=TRUE),
+#      soil.vwc.10cm.TEROS = mean(`soil-vwc-10cm`, na.rm=TRUE))
+# 
+# ##Write out this dataframe
+# write.csv(teros_wide_avg, file="Raw Data/TEROS_data.csv", row.names = FALSE)
+# 
+# teros_wide_avg <- read.csv("Raw Data/TEROS_data.csv")
+# colnames(teros_wide_avg)
 ```
 
 ## Match up the TEROS soil data and add it to the flux dataframe
-```{#r}
-#Going to need to use site and timestamp in the metadata in order to find a date 
-
-#first we need to make a timestamp column in metadat so that we can 
-final_dat1$TIMESTAMP <- ymd_hms(final_dat1$TIMESTAMP)
-
-#make sure time stamps are in the correct format 
-final_dat1$TIMESTAMP <- as.POSIXct(final_dat1$TIMESTAMP, format = "%Y-%m-%d %H:%M:%OS")
-teros_wide_avg$TIMESTAMP <- as.POSIXct(teros_wide_avg$TIMESTAMP, format = "%Y-%m-%d %H:%M:%OS")
-
-#time rounding step to closest 15 minutes
-final_dat1$DateTime_round <- round_date(final_dat1$TIMESTAMP, "15 mins")
-teros_wide_avg$TIMESTAMP_round <- round_date(teros_wide_avg$TIMESTAMP, "15 mins")
-  
-#ensure there is only one data observation per hour 
-teros_wide_avg_clean <- teros_wide_avg %>% 
-    group_by(TIMESTAMP_round, Site, Plot) %>%
-    summarize(
-     soil.EC.10cm.TEROS = mean(soil.EC.10cm.TEROS, na.rm=TRUE),
-     soil.salinity.10cm.TEROS = mean(soil.salinity.10cm.TEROS, na.rm=TRUE),
-     soil.temp.10cm.TEROS = mean(soil.temp.10cm.TEROS, na.rm=TRUE),
-     soil.vwc.10cm.TEROS = mean(soil.vwc.10cm.TEROS, na.rm=TRUE))
-
-#join them 
-final_dat2 <- final_dat1 %>% 
-  left_join(teros_wide_avg_clean, by=c("Site"="Site", "Zone"="Plot", "DateTime_round"="TIMESTAMP_round")) %>% 
-  select(-DateTime_round)
+```{r, include = FALSE}
+# #Going to need to use site and timestamp in the metadata in order to find a date 
+# 
+# #first we need to make a timestamp column in metadat so that we can 
+# final_dat1$TIMESTAMP <- ymd_hms(final_dat1$TIMESTAMP)
+# 
+# #make sure time stamps are in the correct format 
+# final_dat1$TIMESTAMP <- as.POSIXct(final_dat1$TIMESTAMP, format = "%Y-%m-%d %H:%M:%OS")
+# teros_wide_avg$TIMESTAMP <- as.POSIXct(teros_wide_avg$TIMESTAMP, format = "%Y-%m-%d %H:%M:%OS")
+# 
+# #time rounding step to closest 15 minutes
+# final_dat1$DateTime_round <- round_date(final_dat1$TIMESTAMP, "15 mins")
+# teros_wide_avg$TIMESTAMP_round <- round_date(teros_wide_avg$TIMESTAMP, "15 mins")
+#   
+# #ensure there is only one data observation per hour 
+# teros_wide_avg_clean <- teros_wide_avg %>% 
+#     group_by(TIMESTAMP_round, Site, Plot) %>%
+#     summarize(
+#      soil.EC.10cm.TEROS = mean(soil.EC.10cm.TEROS, na.rm=TRUE),
+#      soil.salinity.10cm.TEROS = mean(soil.salinity.10cm.TEROS, na.rm=TRUE),
+#      soil.temp.10cm.TEROS = mean(soil.temp.10cm.TEROS, na.rm=TRUE),
+#      soil.vwc.10cm.TEROS = mean(soil.vwc.10cm.TEROS, na.rm=TRUE))
+# 
+# #join them 
+# final_dat2 <- final_dat1 %>% 
+#   left_join(teros_wide_avg_clean, by=c("Site"="Site", "Plot"="Plot", "DateTime_round"="TIMESTAMP_round")) %>% 
+#   select(-DateTime_round)
 
 ```
 
 ##Remove bad fluxes and calculate how many there were
 ```{r, echo=FALSE}
 ##Remove any samples with "remove" in the qaqc_flag columns
-final_dat <- final_dat1 %>% 
+final_dat3 <- final_dat2 %>% 
   filter(!grepl("remove", ch4_qaqc_flag, ignore.case = TRUE)) %>% 
   filter(!grepl("remove", co2_qaqc_flag, ignore.case = TRUE)) 
 
@@ -204,20 +214,47 @@ cat(paste0("Percentage messy fluxes removed: ", round(perc_messy, digits = 2), "
 ## Write out files
 ```{r write out combined data and metadata, include=FALSE}
 
+final_dat4 <- final_dat3 %>% 
+  mutate(Month = month(mdy(Date)), 
+         Day = day(mdy(Date)), 
+         Temp_by_hand = round(Temp, 2), 
+         Project = "COMPASS", 
+         Region = "CB", 
+         Date_formatted = gsub("-", "", mdy(Date)), 
+         Sample_ID = paste(Sample_ID, Date_formatted, sep = "_"), 
+         Sample_ID = gsub("-", "_", Sample_ID)) %>% 
+  select("Project", "Region", "Sample_ID", "Year", "Month", "Day", "Site", "Plot", "Replicate", "Temp_by_hand", 
+         "TIMESTAMP", "TIMESTAMP_min", "TIMESTAMP_max", 
+         
+         "ch4_HM81_flux.estimate", "ch4_HM81_AIC", "ch4_HM81_p.value", "ch4_HM81_r.squared", "ch4_HM81_RMSE", 
+         "ch4_lin_flux.estimate", "ch4_lin_AIC", "ch4_lin_flux.std.error", "ch4_lin_int.estimate", "ch4_lin_int.std.error", 
+         "ch4_lin_p.value", "ch4_lin_r.squared", "ch4_lin_RMSE", 
+         "ch4_rob_flux.estimate", "ch4_rob_AIC", "ch4_rob_converged", "ch4_rob_flux.std.error", "ch4_rob_RMSE",
+         "ch4_poly_AIC", "ch4_poly_r.squared", "ch4_poly_RMSE", "ch4_qaqc_flag", 
+         
+         "co2_HM81_flux.estimate", "co2_HM81_AIC", "co2_HM81_p.value", "co2_HM81_r.squared", "co2_HM81_RMSE", 
+         "co2_lin_flux.estimate", "co2_lin_AIC", "co2_lin_flux.std.error", "co2_lin_int.estimate", "co2_lin_int.std.error", 
+         "co2_lin_p.value", "co2_lin_r.squared", "co2_lin_RMSE", 
+         "co2_rob_flux.estimate", "co2_rob_AIC",  "co2_rob_converged", "co2_rob_flux.std.error", "co2_rob_RMSE", 
+         "co2_poly_AIC", "co2_poly_r.squared", "co2_poly_RMSE", "co2_qaqc_flag", 
+         
+         "Soil.Moisture.wfv", "Soil.Moisture.percent", "Soil.Temperature.C", 
+         "Bulk.EC.Raw.dS.per.m.", "Bulk.EC.TC.dS.per.m", "Pore.Water.EC.dS.per.m")
+
 #write out a csv of all the data to the main folder: 
-write.csv(final_dat, "COMPASS_SynopticCB_Tree_GHG_Fluxes_2023.csv")
+write.csv(final_dat4, "COMPASS_SynopticCB_Tree_GHG_Fluxes_2023.csv", row.names = FALSE)
 
 ```
 
 
-## All Data by Year, Site and Zone
+## All Data by Year, Site and Plot
 ```{r Visualize Data, echo=FALSE, warning=FALSE, message = FALSE, fig.width=16, fig.height=10, dpi = 300}
 
-data_plotting <- final_dat
+data_plotting <- final_dat4
 
-#Order by Zone from Upland to Surface Water
-data_plotting$Zone = factor(data_plotting$Zone, levels = c("UP", "UPC", "TR", "Deadtree"))
-data_plotting <- data_plotting[order(data_plotting$Zone), ]
+#Order by Plot from Upland to Surface Water
+data_plotting$Plot = factor(data_plotting$Plot, levels = c("UP", "SWAMP", "TR"))
+data_plotting <- data_plotting[order(data_plotting$Plot), ]
 
 #Order by Site from SWH, GCW, MSM, GWI order, which is oligohaline to polyhaline
 data_plotting$Site = factor(data_plotting$Site, levels = c("SWH", "GCW", "MSM", "GWI"))
@@ -225,23 +262,18 @@ data_plotting$Site = factor(data_plotting$Site, levels = c("SWH", "GCW", "MSM", 
 #Plot samples to get a first look at concentrations (sanity check)
 #group the data for plotting
 data_plotting_all <- data_plotting %>%
-  # group_by(Zone) %>%
   mutate(row_num = factor(row_number())) %>%  # create row_num as factor per group
   ungroup()
 
-# data_plotting_all$Date <- as.Date(paste(data_plotting_all$Year, data_plotting_all$Month, data_plotting_all$Day, sep = "-"))
 
-
-#Plot data and change colors based on Zone:
-viz_ch4_plot <- ggplot(data_plotting_all, aes(x = row_num, y = ch4_lin_flux.estimate, fill = Zone)) +
+#Plot data and change colors based on Plot:
+viz_ch4_plot <- ggplot(data_plotting_all, aes(x = row_num, y = ch4_lin_flux.estimate, fill = Plot)) +
   geom_bar(stat = "identity", position = position_dodge2(preserve = "total")) +
   facet_wrap( ~ Site, scales="free") +
   scale_fill_manual(values = c(
-    "UPC" = "#20063B",
+    "UP" = "#20063B",
     "TR" = "#FFBC42",
-    "UP" = "darkgrey",
-    "Deadtree" = "#419973"
-  )) +
+    "SWAMP" = "darkgrey")) +
   theme_classic() +
   labs(x = " ", y = "CH4", title = "CH4 Fluxes by Site") +
   theme(
@@ -252,15 +284,13 @@ viz_ch4_plot <- ggplot(data_plotting_all, aes(x = row_num, y = ch4_lin_flux.esti
 
  viz_ch4_plot
  
- viz_co2_plot <- ggplot(data_plotting_all, aes(x = row_num, y = co2_lin_flux.estimate, fill = Zone)) +
+ viz_co2_plot <- ggplot(data_plotting_all, aes(x = row_num, y = co2_lin_flux.estimate, fill = Plot)) +
   geom_bar(stat = "identity", position = position_dodge2(preserve = "total")) +
   facet_wrap( ~ Site, scales="free") +
   scale_fill_manual(values = c(
-    "UPC" = "#20063B",
+    "UP" = "#20063B",
     "TR" = "#FFBC42",
-    "UP" = "darkgrey",
-    "Deadtree" = "#419973"
-  )) +
+    "SWAMP" = "darkgrey")) +
   theme_classic() +
   labs(x = " ", y = "CO2", title = "CO2 Fluxes by Site") +
   theme(
@@ -279,47 +309,41 @@ viz_ch4_plot <- ggplot(data_plotting_all, aes(x = row_num, y = ch4_lin_flux.esti
 
 data_plotting_all <- data_plotting_all %>% 
     mutate(
-    Zone_1 = case_when(
-      Zone == "UP" ~ "Upland",
-      Zone == "SWAMP" ~ "Swamp",
-      Zone == "TR" ~ "Transition",
-      Zone == "WC" ~ "Wetland",
-      Zone == "SW" ~ "Surface Water",
-      TRUE ~ Zone  # keep everything else unchanged
+    Plot_1 = case_when(
+      Plot == "UP" ~ "Upland",
+      Plot == "SWAMP" ~ "Swamp",
+      Plot == "TR" ~ "Transition",
+      TRUE ~ Plot  # keep everything else unchanged
     )
   ) %>%
-  mutate(Zone_1 = factor(Zone_1, levels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water")))
+  mutate(Plot_1 = factor(Plot_1, levels = c("Upland", "Swamp", "Transition"))) %>% 
+  mutate(Date = as.Date(TIMESTAMP))
 
 
-##Summarize NPOC by Date, Site, and Zone
-viz_ch4_boxplot <- ggplot(data_plotting_all, aes(x = as.character(Date), y = ch4_lin_flux.estimate, fill = Zone_1)) +
+##Summarize NPOC by Date, Site, and Plot
+viz_ch4_boxplot <- ggplot(data_plotting_all, aes(x = as.character(Date), y = ch4_lin_flux.estimate, fill = Plot_1)) +
   geom_boxplot() + 
   facet_wrap( ~ Site, scales = "free", nrow = 2) +
   scale_x_discrete(drop = TRUE) +
   scale_fill_manual(values = c(
     "Upland" = "#20063B",
     "Transition" = "#FFBC42",
-    "Swamp" = "darkgrey",
-    "Wetland" = "#419973",
-    "Surface Water" = "#25ABE6"
-  ), labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water")) +
+    "Swamp" = "darkgrey"), labels = c("Upland", "Swamp", "Transition")) +
   theme_classic() +
-  labs(x = " ", y = "CH4", title = "Summary Boxplot of CH4 by Site and Zone") +
+  labs(x = " ", y = "CH4", title = "Summary Boxplot of CH4 by Site and Plot") +
   theme(
     panel.spacing = unit(0.5, "lines"), 
     panel.border = element_rect(color = "black", fill = NA, linewidth = 1)) +
   theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1))+ 
   theme(text = element_text(size = 30))+
   theme(axis.ticks.x = element_line(linewidth = 1))+
-  theme(axis.ticks.length.x = unit(0.25, "cm"))+ 
-  #scale_x_discrete(labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water"))+ 
-  theme(legend.position = "none")
+  theme(axis.ticks.length.x = unit(0.25, "cm"))
 
 viz_ch4_boxplot
 
 
-##Summarize TDN by Date, Site, and Zone
-viz_co2_boxplot <- ggplot(data_plotting_all, aes(x = as.character(Date), y = co2_lin_flux.estimate, fill = Zone_1)) +
+##Summarize TDN by Date, Site, and Plot
+viz_co2_boxplot <- ggplot(data_plotting_all, aes(x = as.character(Date), y = co2_lin_flux.estimate, fill = Plot_1)) +
   geom_boxplot() + 
   facet_wrap( ~ Site, scales = "free", nrow = 2) +
   scale_x_discrete(drop = TRUE) +
@@ -327,20 +351,17 @@ viz_co2_boxplot <- ggplot(data_plotting_all, aes(x = as.character(Date), y = co2
     "Upland" = "#20063B",
     "Transition" = "#FFBC42",
     "Swamp" = "darkgrey",
-    "Wetland" = "#419973",
-    "Surface Water" = "#25ABE6"
-  ), labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water")) +
+    "Dead tree" = "#419973"
+  ), labels = c("Upland", "Swamp", "Transition")) +
   theme_classic() +
-  labs(x = " ", y = "CO2", title = "Summary Boxplot of CO2 by Site and Zone") +
+  labs(x = " ", y = "CO2", title = "Summary Boxplot of CO2 by Site and Plot") +
   theme(
     panel.spacing = unit(0.5, "lines"), 
     panel.border = element_rect(color = "black", fill = NA, linewidth = 1)) +
   theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1))+ 
   theme(text = element_text(size = 30))+
   theme(axis.ticks.x = element_line(linewidth = 1))+
-  theme(axis.ticks.length.x = unit(0.25, "cm"))+ 
-  #scale_x_discrete(labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water"))+ 
-  theme(legend.position = "none")
+  theme(axis.ticks.length.x = unit(0.25, "cm")) 
 
 viz_co2_boxplot
 
@@ -349,8 +370,8 @@ viz_co2_boxplot
 ## Boxplot summary by Site
 ```{r Overall Boxplot, echo=FALSE, warning=FALSE, message = FALSE, fig.width=16, fig.height=10, dpi = 300}
 
-##Summarize NPOC by Date, Site, and Zone
-viz_ch4_summary_boxplot <- ggplot(data_plotting_all, aes(x = Zone_1, y = ch4_lin_flux.estimate, fill = Zone_1)) +
+##Summarize NPOC by Date, Site, and Plot
+viz_ch4_summary_boxplot <- ggplot(data_plotting_all, aes(x = Plot_1, y = ch4_lin_flux.estimate, fill = Plot_1)) +
   geom_boxplot() + 
   facet_wrap( ~ Site, scales = "free", nrow = 1) +
   scale_x_discrete(drop = TRUE) +
@@ -358,11 +379,10 @@ viz_ch4_summary_boxplot <- ggplot(data_plotting_all, aes(x = Zone_1, y = ch4_lin
     "Upland" = "#20063B",
     "Transition" = "#FFBC42",
     "Swamp" = "darkgrey",
-    "Wetland" = "#419973",
-    "Surface Water" = "#25ABE6"
-  ), labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water")) +
+    "Dead tree" = "#419973"
+  ), labels = c("Upland", "Swamp", "Transition")) +
   theme_classic() +
-  labs(x = " ", y = "CH4", title = "Summary Boxplot of CH4 by Site and Zone") +
+  labs(x = " ", y = "CH4", title = "Summary Boxplot of CH4 by Site and Plot") +
   theme(
     panel.spacing = unit(0.5, "lines"), 
     panel.border = element_rect(color = "black", fill = NA, linewidth = 1)) +
@@ -370,14 +390,13 @@ viz_ch4_summary_boxplot <- ggplot(data_plotting_all, aes(x = Zone_1, y = ch4_lin
   theme(text = element_text(size = 30))+
   theme(axis.ticks.x = element_line(linewidth = 1))+
   theme(axis.ticks.length.x = unit(0.25, "cm"))+ 
-  #scale_x_discrete(labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water"))+ 
   theme(legend.position = "none")
 
 viz_ch4_summary_boxplot
 
 
-##Summarize TDN by Date, Site, and Zone
-viz_co2_summary_boxplot <- ggplot(data_plotting_all, aes(x = Zone_1, y = co2_lin_flux.estimate, fill = Zone_1)) +
+##Summarize TDN by Date, Site, and Plot
+viz_co2_summary_boxplot <- ggplot(data_plotting_all, aes(x = Plot_1, y = co2_lin_flux.estimate, fill = Plot_1)) +
   geom_boxplot() + 
   facet_wrap( ~ Site, scales = "free", nrow = 1) +
   scale_x_discrete(drop = TRUE) +
@@ -385,11 +404,10 @@ viz_co2_summary_boxplot <- ggplot(data_plotting_all, aes(x = Zone_1, y = co2_lin
     "Upland" = "#20063B",
     "Transition" = "#FFBC42",
     "Swamp" = "darkgrey",
-    "Wetland" = "#419973",
-    "Surface Water" = "#25ABE6"
-  ), labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water")) +
+    "Dead tree" = "#419973"
+  ), labels = c("Upland", "Swamp", "Transition")) +
   theme_classic() +
-  labs(x = " ", y = "CO2", title = "Summary Boxplot of CO2 by Site and Zone") +
+  labs(x = " ", y = "CO2", title = "Summary Boxplot of CO2 by Site and Plot") +
   theme(
     panel.spacing = unit(0.5, "lines"), 
     panel.border = element_rect(color = "black", fill = NA, linewidth = 1)) +
@@ -397,7 +415,6 @@ viz_co2_summary_boxplot <- ggplot(data_plotting_all, aes(x = Zone_1, y = co2_lin
   theme(text = element_text(size = 30))+
   theme(axis.ticks.x = element_line(linewidth = 1))+
   theme(axis.ticks.length.x = unit(0.25, "cm"))+ 
-  #scale_x_discrete(labels = c("Upland", "Swamp", "Transition", "Wetland", "Surface Water"))+ 
   theme(legend.position = "none")
 
 viz_co2_summary_boxplot
@@ -406,11 +423,11 @@ viz_co2_summary_boxplot
 
 ##Calculate summary metrics
 ```{r Additional summary metrics, include=FALSE, dpi = 300}
-# It would also be great to add to our collation codes a summary chunk that will calculate value ranges, means, and standard deviations (and errors) for each site, zone, depth for each year; also for each site zone, depth overall; and for each site and zone overall so that we have some easy access to metrics. Was just thinking this might be helpful today when re-collating the DIC data.
+# It would also be great to add to our collation codes a summary chunk that will calculate value ranges, means, and standard deviations (and errors) for each site, Plot, depth for each year; also for each site Plot, depth overall; and for each site and Plot overall so that we have some easy access to metrics. Was just thinking this might be helpful today when re-collating the DIC data.
 
-##Metrics for each site and zone for all depths and years
+##Metrics for each site and Plot for all depths and years
 summary <- data_plotting_all %>%
-  group_by(Site, Zone_1) %>%
+  group_by(Site, Plot_1) %>%
    reframe(
      min_ch4 = min(ch4_lin_flux.estimate, na.rm=TRUE),
      max_ch4 = max(ch4_lin_flux.estimate, na.rm=TRUE), 
@@ -430,7 +447,7 @@ summary <- data_plotting_all %>%
 library(kableExtra)
 
 kable(
-  summary[, c("Site", "Zone_1", "min_ch4",	"max_ch4",	"mean_ch4", "min_co2",	"max_co2",	"mean_co2")],  
+  summary[, c("Site", "Plot_1", "min_ch4",	"max_ch4",	"mean_ch4", "min_co2",	"max_co2",	"mean_co2")],  
   format = "latex",
   booktabs = TRUE,
   caption = "Summary Statistics"
