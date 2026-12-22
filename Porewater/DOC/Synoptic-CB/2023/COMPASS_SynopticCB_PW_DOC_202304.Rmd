@@ -121,14 +121,12 @@ metadata <- raw_metadata %>%
 
 #Create DOC IDs from what was collected for comparison later
 metadata <- metadata %>%
-  mutate(DOC_ID = ifelse(DOC == "x",
-                          paste(YearMonth, 
+  mutate(DOC_ID = paste(YearMonth, 
                                 Site,
                                 Zone,
                                 LysID,
                                 Depth,
-                                sep = "_"),
-                          NA) )
+                                sep = "_"))
 
 #Change the SW lines because they don't have lysimeters or a depth  
 metadata <- metadata %>%

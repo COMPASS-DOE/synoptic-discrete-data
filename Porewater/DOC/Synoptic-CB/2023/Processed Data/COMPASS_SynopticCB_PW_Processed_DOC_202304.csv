@@ -11,10 +11,10 @@
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
   202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
-"4","COMPASS: Synoptic","CB","MSM","UP",NA,NA,"202304_MSM_UP_LysA_45cm",NA,NA,NA,NA,NA,32.69,2721.67180084922,"",2.576,183.911984978617,"","5/3/2023 5:29:34 AM","Standard Curve was assessed manually on the instrument.
+"4","COMPASS: Synoptic","CB","MSM","UP","A",45,"202304_MSM_UP_LysA_45cm",2023,4,24,NA,NA,32.69,2721.67180084922,"",2.576,183.911984978617,"","5/3/2023 5:29:34 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
-  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",NA
+  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
 "5","COMPASS: Synoptic","CB","MSM","UP","B",10,"202304_MSM_UP_LysB_10cm",2023,4,24,NA,NA,66.48,5534.92631754225,"",1.452,103.664674762792,"","5/3/2023 5:56:02 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
@@ -23,10 +23,10 @@
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
   202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
-"7","COMPASS: Synoptic","CB","MSM","UP",NA,NA,"202304_MSM_UP_LysB_45cm",NA,NA,NA,NA,NA,-0.02924,-2.43443510115727,"blank is ≥ 25% of sample value",-0.01149,-0.820321703184904,"blank is ≥ 25% of sample value","5/3/2023 6:32:33 AM","Standard Curve was assessed manually on the instrument.
+"7","COMPASS: Synoptic","CB","MSM","UP","B",45,"202304_MSM_UP_LysB_45cm",2023,4,24,NA,NA,-0.02924,-2.43443510115727,"blank is ≥ 25% of sample value",-0.01149,-0.820321703184904,"blank is ≥ 25% of sample value","5/3/2023 6:32:33 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
-  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",NA
+  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
 "8","COMPASS: Synoptic","CB","MSM","UP","C",10,"202304_MSM_UP_LysC_10cm",2023,4,24,NA,NA,74.79,6226.79210723504,"",2.289,163.421791000021,"","5/3/2023 6:59:40 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
@@ -35,10 +35,10 @@
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
   202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
-"10","COMPASS: Synoptic","CB","GWI","UP",NA,NA,"202304_GWI_UP_LysA_20cm",NA,NA,NA,NA,NA,28.04,2334.52668387312,"",0.8544,60.9993788686843,"","5/3/2023 5:53:26 PM","Standard Curve was assessed manually on the instrument.
+"10","COMPASS: Synoptic","CB","GWI","UP","A",20,"202304_GWI_UP_LysA_20cm",2023,4,25,NA,NA,28.04,2334.52668387312,"",0.8544,60.9993788686843,"","5/3/2023 5:53:26 PM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
-  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",NA
+  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm","No water "
 "11","COMPASS: Synoptic","CB","GWI","UP","A",45,"202304_GWI_UP_LysA_45cm",2023,4,25,NA,NA,21.64,1801.68179169095,"",0.662,47.2630955185733,"","5/3/2023 6:18:30 PM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
@@ -99,10 +99,10 @@
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
   202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
-"26","COMPASS: Synoptic","CB","MSM","TR",NA,NA,"202304_MSM_TR_LysA_45cm",NA,NA,NA,NA,NA,11.81,983.265340104904,"",1.317,94.0264302084003,"","5/3/2023 8:40:48 AM","Standard Curve was assessed manually on the instrument.
+"26","COMPASS: Synoptic","CB","MSM","TR","A",45,"202304_MSM_TR_LysA_45cm",2023,4,24,NA,NA,11.81,983.265340104904,"",1.317,94.0264302084003,"","5/3/2023 8:40:48 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
-  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",NA
+  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
 "27","COMPASS: Synoptic","CB","MSM","TR","B",10,"202304_MSM_TR_LysB_10cm",2023,4,24,NA,NA,23.67,1970.69353092998,"",0.9926,70.8660855162172,"","5/3/2023 9:06:31 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
@@ -115,14 +115,14 @@
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
   202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
-"30","COMPASS: Synoptic","CB","MSM","TR",NA,NA,"202304_MSM_TR_LysC_10cm",NA,NA,NA,NA,NA,17.77,1479.47714594955,"",1.003,71.6085873189259,"","5/3/2023 10:15:13 AM","Standard Curve was assessed manually on the instrument.
+"30","COMPASS: Synoptic","CB","MSM","TR","C",10,"202304_MSM_TR_LysC_10cm",2023,4,24,NA,NA,17.77,1479.47714594955,"",1.003,71.6085873189259,"","5/3/2023 10:15:13 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
-  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",NA
-"31","COMPASS: Synoptic","CB","MSM","TR",NA,NA,"202304_MSM_TR_LysC_20cm",NA,NA,NA,NA,NA,25.4,2114.72816584797,"",2.716,193.907201553542,"","5/3/2023 11:54:51 AM","Standard Curve was assessed manually on the instrument.
+  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
+"31","COMPASS: Synoptic","CB","MSM","TR","C",20,"202304_MSM_TR_LysC_20cm",2023,4,24,NA,NA,25.4,2114.72816584797,"",2.716,193.907201553542,"","5/3/2023 11:54:51 AM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 
-  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",NA
+  202304_MSM_TR_LysA_45cm, 202304_MSM_TR_LysC_10cm, 202304_MSM_TR_LysC_20cm",""
 "32","COMPASS: Synoptic","CB","MSM","TR","C",45,"202304_MSM_TR_LysC_45cm",2023,4,24,NA,NA,13.79,1148.11422862376,"",1.767,126.153912056373,"","5/3/2023 12:12:22 PM","Standard Curve was assessed manually on the instrument.
     Check GCW SW samples, because the npoc values are 0.0000. 
   Some sample IDs are missing from metadata: 202304_MSM_UP_LysA_45cm, 202304_MSM_UP_LysB_45cm, 202304_GWI_UP_LysA_20cm, 

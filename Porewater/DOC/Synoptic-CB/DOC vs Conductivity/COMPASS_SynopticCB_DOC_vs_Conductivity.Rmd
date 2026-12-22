@@ -1,0 +1,399 @@
+---
+title: "Synoptic CB: Porewater DOC versus Conductivity"
+author: "2022-2025 Samples"
+date: "`r Sys.Date()`"
+---
+
+```{r setup, include=FALSE}
+library(dplyr)
+library(ggplot2)
+library(ggpubr)
+library(stringr)
+library(readxl)
+library(tidyr)
+library(tibble)
+library(openxlsx)
+library(lubridate)
+library(purrr)
+library(arrow)
+```
+
+##Read in 2022-2025 DOC Data:
+```{r Pull in 2022-2025 DOC data files, message=FALSE, include=FALSE}
+
+#read in 2022-2025 DOC Data:
+DOC <- read.csv("../COMPASS_SynopticCB_PW_DOC_AllData.csv")
+
+DOC <- DOC %>% 
+  mutate(Date = as.Date(paste(Year, Month, Day, sep = "-")), 
+         TIMESTAMP = ymd_hm(paste(Date, Time, sep = " ")), 
+         Depth_matching = ifelse(Depth_cm == "20" | Depth_cm == "45", "30", Depth_cm), 
+         Depth_matching = as.numeric(Depth_matching)) %>% 
+  rename(Plot = Zone)
+
+DOC_daily <- DOC %>% 
+  group_by(Date, Plot, Site, Depth_matching, Depth_cm) %>% 
+  summarise(mean_DOC = mean(npoc_mgL, na.rm = TRUE)) 
+
+DOC_times <- DOC %>% 
+  filter(!is.na(TIMESTAMP)) %>% 
+  select(TIMESTAMP, Plot, Site, Depth_matching, Depth_cm, npoc_mgL) %>%
+  mutate(EC_match_time = floor_date(TIMESTAMP, "15 minutes")) 
+
+```
+
+##Read in 2022-2025 TEROS Data:
+```{r Pull in 2022-2025 TEROS data files, message=FALSE, include=FALSE}
+
+# # Soil sensors
+# 
+# ##Data downloaded from Google drive onto S Drive
+# #L2 Data: https://drive.google.com/drive/folders/1ZdMsqxNmvY-q0KBFNKtMzkVccvqBVPXB
+# 
+# ##Read in L2 Sensor Data from S Drive and only save necessary data
+# # Path to zip file
+# L2 <- "S:/Biogeochemistry/COMPASS/L2 Data/v2-1"
+# 
+# # List CSV files inside the zip
+# L2_files <- list.files(path = L2, recursive = TRUE, full.names = TRUE)
+# 
+# ##Select requested data
+# L2_files <- L2_files[
+#   grepl("soil-EC", L2_files, ignore.case = TRUE) & #Groundwater data
+#   grepl("TMP_C|GCW|SWH|GWI|MSM", L2_files, ignore.case = TRUE) & #Specified sites
+#   grepl("2022|2023|2024|2025", L2_files, ignore.case = TRUE) & #Only 2024 data
+#   grepl("\\.parquet$", L2_files, ignore.case = TRUE) #Only the parquet (data) files
+# ]
+# 
+# L2_files
+# 
+# ##Read in the parquet data files
+# L2_EC <- L2_files %>%
+#   map_dfr(read_parquet)
+# 
+# ##Write out L2 files
+# write_parquet(L2_EC, "L2_EC.parquet")
+# 
+# ##Read in L2 files
+# L2_EC <- read_parquet("L2_EC.parquet")
+# 
+# ##Average 4 TEROS per timepoint
+# L2_EC_avg <- L2_EC %>%
+#   group_by(TIMESTAMP, Plot, Site, research_name) %>%
+#   summarise(mean_EC = mean(Value_MAC, na.rm = TRUE)) %>%
+#   mutate(Depth_cm = stringr::str_extract(research_name, '15|30|5|10')) %>%
+#   mutate(Depth_cm = as.numeric(Depth_cm)) %>%
+#   mutate(Plot = ifelse(Plot == "W", "WC", Plot)) %>%
+#   mutate(Plot = ifelse(Plot == "C", "UP", Plot)) %>%
+#   mutate(Site = ifelse(Site == "TMP", "GCW", Site))
+# 
+# ##Time zones say they are in UTC but they are actually in ETC
+# tz(L2_EC_avg$TIMESTAMP)
+# L2_EC_avg$TIMESTAMP_ETC <- force_tz(L2_EC_avg$TIMESTAMP, tzone = "Etc/GMT+5")
+# 
+# ##Now, change time zones to America/New_York because this accounts for DST
+# L2_EC_avg$TIMESTAMP_local <- with_tz(L2_EC_avg$TIMESTAMP_ETC, tzone = "America/New_York")
+# 
+# ##Write out L2 files
+# write_parquet(L2_EC_avg, "L2_EC_avg.parquet")
+
+##Read in L2 files
+L2_EC_avg <- read_parquet("L2_EC_avg.parquet") %>% 
+  ungroup() %>% 
+  dplyr::select(-c(TIMESTAMP, TIMESTAMP_ETC, TIMESTAMP_EST))
+
+# group_vars(L2_EC_avg)
+
+
+# ##Average per day
+# L2_EC_daily <- L2_EC_avg %>%
+#   mutate(Date = as.Date(TIMESTAMP)) %>%
+#   group_by(Date, Plot, Site, Depth_cm) %>%
+#   summarise(mean_EC = mean(mean_EC, na.rm = TRUE)) 
+# 
+# ##Write out L2 files
+# write_parquet(L2_EC_daily, "L2_EC_daily.parquet")
+# 
+##Read in L2 files
+L2_EC_daily <- read_parquet("L2_EC_daily.parquet")
+
+```
+
+##Combine daily DOC and EC data
+```{r, combine DOC and EC data, include=FALSE}
+
+DOC_EC <- DOC_daily %>% 
+  left_join(L2_EC_daily, by = c("Date", "Plot", "Site", "Depth_matching" = "Depth_cm")) %>% 
+  filter(!is.na(mean_EC))
+
+```
+
+## Graph all DOC vs EC
+```{r, all graph DOC vs EC, echo=FALSE, fig.width=10, fig.height=5, dpi = 300}
+
+all_plot <- ggplot(DOC_EC, aes(x = mean_EC, y = mean_DOC, color = Plot)) +
+  geom_point() +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "Soil electrical conductivity (uS/cm)", y = "NPOC (mg/L)", title = "NPOC vs EC (daily averages) All Years, Sites, and Zones")
+
+all_plot
+ 
+```
+
+## Graph all zones together for each site
+```{r, sites graph DOC vs EC, echo=FALSE, fig.width=10, fig.height=5, dpi = 300}
+
+sites_plot <- ggplot(DOC_EC, aes(x = mean_EC, y = mean_DOC, color = Plot)) +
+  geom_point() +
+  facet_grid( ~ Site, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "Soil electrical conductivity (uS/cm)", y = "NPOC (mg/L)", title = "NPOC vs EC (daily averages) All Zones")
+
+sites_plot
+ 
+```
+
+## Graph all sites together for each zone
+```{r, plots graph DOC vs EC, echo=FALSE, fig.width=10, fig.height=5, dpi = 300}
+
+zones_plot <- ggplot(DOC_EC, aes(x = mean_EC, y = mean_DOC, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  facet_grid( ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") +
+  labs(x = "Soil electrical conductivity (uS/cm)", y = "NPOC (mg/L)", title = "POC vs EC (daily averages) All Sites")
+
+ zones_plot
+ 
+```
+
+## Daily DOC vs EC
+```{r, sites and zones plots graph DOC vs EC, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=10, dpi = 300}
+
+zones_plot_10cm <- ggplot(DOC_EC %>% filter(Depth_cm == 10), aes(x = mean_EC, y = mean_DOC, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "10 cm Soil electrical conductivity (uS/cm)", y = "10 cm NPOC (mg/L)", title = "10 cm vs 10 cm EC (daily average)")
+
+zones_plot_10cm
+
+
+zones_plot_20cm <- ggplot(DOC_EC %>% filter(Depth_cm == 20), aes(x = mean_EC, y = mean_DOC, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "30 cm Soil electrical conductivity (uS/cm)", y = "20 cm NPOC (mg/L)", title = "20 cm vs 30 cm EC (daily average)")
+
+zones_plot_20cm
+
+
+zones_plot_45cm <- ggplot(DOC_EC %>% filter(Depth_cm == 45), aes(x = mean_EC, y = mean_DOC, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "30 cm Soil electrical conductivity (uS/cm)", y = "45 cm NPOC (mg/L)", title = "45 cm vs 30 cm EC (daily average)")
+
+zones_plot_45cm
+
+
+```
+
+
+##Combine exact timestamps for DOC and EC data
+```{r, combine DOC and EC data timestamps, include=FALSE}
+
+DOC_EC_times <- DOC_times %>% 
+  left_join(L2_EC_avg, by = c("Plot", "Site", "EC_match_time" = "TIMESTAMP_local", "Depth_matching" = "Depth_cm")) %>% 
+  filter(!is.na(mean_EC))
+
+```
+
+## Plotting with exact timestamps
+```{r, exact times sites and zones plots graph DOC vs EC, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=10, dpi = 300}
+
+zones_plot_10cm <- ggplot(DOC_EC_times %>% filter(Depth_cm == 10), aes(x = mean_EC, y = npoc_mgL, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "10 cm Soil electrical conductivity (uS/cm)", y = "10 cm NPOC (mg/L)", title = "10 cm NPOC vs 10 cm EC (exact timestamp matches)")
+
+zones_plot_10cm
+
+
+zones_plot_20cm <- ggplot(DOC_EC_times %>% filter(Depth_cm == 20), aes(x = mean_EC, y = npoc_mgL, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "30 cm Soil electrical conductivity (uS/cm)", y = "20 cm NPOC (mg/L)", title = "20 cm vs 30 cm EC (exact timestamp matches)")
+
+zones_plot_20cm
+
+
+zones_plot_45cm <- ggplot(DOC_EC_times %>% filter(Depth_cm == 45), aes(x = mean_EC, y = npoc_mgL, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "30 cm Soil electrical conductivity (uS/cm)", y = "45 cm NPOC (mg/L)", title = "45 cm vs 30 cm EC (exact timestamp matches)")
+
+zones_plot_45cm
+
+
+```
+
+##Average EC for 2 hours before DOc sampling
+```{r, avgs from 2 hours before, include = FALSE}
+
+DOC_EC_2hr <- DOC_times %>% 
+  dplyr::rowwise() %>% ##Goes row by row
+  mutate(
+    EC_2hr_avg = mean(
+      L2_EC_avg$mean_EC[
+        L2_EC_avg$TIMESTAMP_local > EC_match_time - hours(2) & ##averages over the last 2 hours
+        L2_EC_avg$TIMESTAMP_local <= EC_match_time &
+        L2_EC_avg$Depth_cm == Depth_matching], 
+        na.rm = TRUE)) %>%
+  ungroup()
+
+```
+
+## Plotting with 2 hour averages
+```{r, 2 hour average sites and zones plots graph DOC vs EC, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=10, dpi = 300}
+
+zones_plot_10cm <- ggplot(DOC_EC_2hr %>% filter(Depth_cm == 10), aes(x = EC_2hr_avg, y = npoc_mgL, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "10 cm Soil electrical conductivity (uS/cm)", y = "10 cm NPOC (mg/L)", title = "10 cm NPOC vs 10 cm EC (2-hr avg)")
+
+zones_plot_10cm
+
+
+zones_plot_20cm <- ggplot(DOC_EC_2hr %>% filter(Depth_cm == 20), aes(x = EC_2hr_avg, y = npoc_mgL, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "30 cm Soil electrical conductivity (uS/cm)", y = "20 cm NPOC (mg/L)", title = "20 cm NPOC vs 30 cm EC (2-hr avg)")
+
+zones_plot_20cm
+
+
+zones_plot_45cm <- ggplot(DOC_EC_2hr %>% filter(Depth_cm == 45), aes(x = EC_2hr_avg, y = npoc_mgL, color = Plot)) +
+  geom_point() +
+  geom_smooth(method = "lm") + 
+  facet_wrap(Site ~ Plot, scales="free") +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "30 cm Soil electrical conductivity (uS/cm)", y = "45 cm NPOC (mg/L)", title = "45 cm NPOC vs 30 cm EC (2-hr avg)")
+
+zones_plot_45cm
+
+
+```
+
+
+
+
