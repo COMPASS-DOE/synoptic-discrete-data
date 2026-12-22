@@ -33,8 +33,67 @@ all_data <- bind_rows(data_list)
 #remove the first unneeded column
 all_data <- all_data[, -which(names(all_data) == "X")]
 
+all_data <- all_data %>% 
+  select("Sample_ID", "npoc_mgL", "npoc_uM", "npoc_flag", "tdn_mgL", "tdn_uM", "tdn_flag", "Analysis_runtime", "Run_notes") %>% 
+  mutate(Sample_ID = toupper(Sample_ID)) %>% 
+  mutate(Sample_ID = gsub("20211_MSM_TR_LYSC_10CM", "202211_MSM_TR_LYSC_10CM", Sample_ID))
+
 ```
 
+```{r}
+
+#downloaded metadata csv - downloaded from Google drive as csv for this year
+Raw_Metadata = "Raw Data/COMPASS_SynopticCB_PW_SampleLog_2022.csv"
+
+#read in the raw metadata file 
+raw_metadata <- read.csv(Raw_Metadata)
+
+#make a new columns in the metadata with important info:
+metadata <- raw_metadata %>%
+  mutate(Depth = paste0(Depth_cm, "cm")) %>%
+  mutate(LysID = paste0("Lys", Lysimeter)) %>%
+  mutate(YearMonth = sprintf("%d%02d", Year, Month))  %>%
+  mutate(Zone = case_when(
+    `Transect.Location` == "Transition" ~ "TR",
+    `Transect.Location` == "Wetland"    ~ "WC",
+    `Transect.Location` == "Upland"     ~ "UP",   
+    `Transect.Location` == "Surface Water" ~ "SW",
+    TRUE                 ~ `Transect.Location`    # keep original value if no match
+  ))
+
+#Create DOC IDs from what was collected for comparison later
+metadata <- metadata %>%
+  mutate(DOC_ID = paste(YearMonth, Site, Zone, LysID, Depth, sep = "_"))
+
+#Change the SW lines because they don't have lysimeters or a depth  
+metadata <- metadata %>%
+  mutate(
+    DOC_ID = if_else(
+      Zone == "SW",
+      # Modify the string:
+      DOC_ID %>%
+        str_replace("_LysA", "_A") %>%                    # Replace "_LysA" with "_A"
+        str_replace("_LysB", "_B") %>%                    # Replace "_LysB" with "_B"
+        str_replace("_LysC", "_C") %>%                    # Replace "_LysC" with "_C"
+        str_replace("_0cm$", ""),                          # Remove trailing "_0cm"
+      DOC_ID  # else keep original
+    )
+  )
+
+#Take out the columns and rows that are not relevant
+doc_metadata <- metadata %>%
+  select(DOC_ID, Year, Month, Day, YearMonth, Site, Zone, Lysimeter, LysID, Depth_cm, 
+         Depth, Time..24hr., Time.Zone_EDT.EST, Field.Notes) %>%        
+  # only keep specific columns
+  filter(!is.na(DOC_ID) & DOC_ID != "") %>% # remove missing/blank DOC_ID rows 
+  rename(Time = Time..24hr., 
+         Time_Zone = Time.Zone_EDT.EST, 
+         Field_notes = Field.Notes) %>% 
+  mutate(DOC_ID = toupper(DOC_ID))
+
+colnames(doc_metadata)
+colnames(all_data)
+```
 
 ##Collate the data 
 ```{r}
@@ -42,8 +101,13 @@ colnames(all_data)
 
 #Put together the final lysimeter data 
 final_data_lys <- all_data %>%
-    rename(Analysis_rundate = Analysis_runtime) %>%
-    select(
+  filter(!str_detect(Sample_ID, "SIP")) %>% 
+  left_join(doc_metadata, by = c("Sample_ID" = "DOC_ID")) %>% 
+  rename(Analysis_rundate = Analysis_runtime, 
+         Replicate = Lysimeter) %>%
+  mutate(Project = "COMPASS: Synoptic", 
+         Region = "CB") %>% 
+  select(
     Project, Region, Site, Zone, Replicate, Depth_cm, 
          Sample_ID, Year, Month, Day, Time, Time_Zone,
          npoc_mgL, npoc_uM, npoc_flag, tdn_mgL, tdn_uM, tdn_flag,
@@ -59,7 +123,7 @@ final_data_lys <- all_data %>%
 ## Visualize Data
 ```{r Visualize Data, echo=FALSE, warning=FALSE, fig.width=20, fig.height=10}
 
-data_plotting <- rbind(all_data)
+data_plotting <- final_data_lys
 
 #Order by Zone from Upland to Surface Water
 data_plotting$Zone = factor(data_plotting$Zone, levels = c("UP", "SWAMP", "TR", "WC", "SW"))

@@ -25,7 +25,7 @@ library(openxlsx)
 ```{r Pull in 2022-2024 data files, message=FALSE, include=FALSE}
 
 #read in 2022 Dionex Data:
-# dat22 <- read.csv("2022/COMPASS_SynopticCB_PW_DOC_2022.csv")
+dat22 <- read.csv("2022/COMPASS_SynopticCB_PW_DOC_2022.csv")
 # head(dat22)
 
 #read in 2023 Dionex Data:
@@ -40,7 +40,7 @@ dat24 <- read.csv("2024/COMPASS_SynopticCB_PW_DOC_2024.csv")
 dat25 <- read.csv("2025/COMPASS_SynopticCB_PW_DOC_2025.csv")
 # head(dat24)
 
-all_dat <- rbind(dat23, dat24, dat25)
+all_dat <- rbind(dat22, dat23, dat24, dat25)
 
 all_dat <- all_dat %>%
   select(
