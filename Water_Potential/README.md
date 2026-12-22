@@ -20,11 +20,16 @@ Sampling Location: Moneystump Swamp, Blackwater National Wildlife Refuge
 
 “PSInet_SERC_CB_MoneystumpSwamp_202401_bbl.xlsx” – data collated for PSInet including water potentials, TEROS soil moisture and meteorological data
 
-**Data contacts:** Nate McDowell (nate.mcdowell@pnnl.gov)
+**Data contacts:** Nate McDowell (nate.mcdowell@pnnl.gov); Stephanie Wilson (wilsonsj@si.edu)
 
-![Photo 1: View of forest at pre-dawn](https://github.com/COMPASS-DOE/synoptic-discrete-data/blob/main/Water_Potential/Photos/20220502_054512.jpg)
+**Photo 1:** View of forest at pre-dawn
+![](https://github.com/COMPASS-DOE/synoptic-discrete-data/blob/main/Water_Potential/Photos/20220502_054512.jpg)
 
-![Photo 2: Leaf Collection](https://github.com/COMPASS-DOE/synoptic-discrete-data/blob/main/Water_Potential/Photos/20220502_060153.jpg)
 
-![Photo 3: Pinus taeda fascicles](https://github.com/COMPASS-DOE/synoptic-discrete-data/blob/main/Water_Potential/Photos/20220502_060216.jpg)
+**Photo 2:** Leaf Collection
+![](https://github.com/COMPASS-DOE/synoptic-discrete-data/blob/main/Water_Potential/Photos/20220502_060153.jpg)
+
+
+**Photo 3:** Pinus taeda fascicles
+![](https://github.com/COMPASS-DOE/synoptic-discrete-data/blob/main/Water_Potential/Photos/20220502_060216.jpg)
 
