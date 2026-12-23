@@ -394,6 +394,38 @@ zones_plot_45cm
 
 ```
 
+## Graph EC over time and see how it aligns with DOC sampling times 
+```{r, EC over time, echo=FALSE, warning=FALSE, message = FALSE, fig.width=10, fig.height=10, dpi = 300}
+
+##Sampling dates
+events <- DOC_daily %>% filter(Depth_cm == 10 & Site == "GWI" & Plot == "TR") %>% mutate(year = year(Date))
+
+##DOC_times
+EC_over_time <- ggplot(L2_EC_avg %>% filter(Depth_cm == 10 & Site == "GWI" & Plot == "TR") %>% mutate(year = year(TIMESTAMP_local)), 
+                       aes(x = TIMESTAMP_local, y = mean_EC, color = Plot)) +
+  geom_point() +
+  facet_wrap(~ year, scales="free", ncol = 1) +
+  scale_color_manual(values = c(
+    "UP" = "#20063B",
+    "TR" = "#FFBC42",
+    "SWAMP" = "darkgrey",
+    "WC" = "#419973",
+    "SW" = "#25ABE6"
+  )) +
+  theme_classic() +
+  theme(legend.position = "bottom") + 
+  labs(x = "Timestamp", y = "10 cm Soil electrical conductivity (uS/cm)", title = "EC over time with sampling dates for GWI TR") + 
+  geom_vline(
+    data = events,
+    aes(xintercept = Date),
+    linetype = "dashed",
+    linewidth = 0.8
+  ) 
+
+EC_over_time
+
+```
+
 
 
 
